@@ -1,6 +1,6 @@
 # samar launch posts
 
-Site: https://hystericmoon.github.io/samar/ · Download: https://github.com/hystericmoon/samar/releases/latest
+Site: https://samar.hahostudio.id/ · Download: https://github.com/hystericmoon/samar/releases/latest
 Video: `docs/video/samar-demo-4x5.mp4` (1080x1350, 4:5, best for LinkedIn and Instagram feeds), `docs/video/samar-demo.mp4` (1080x1920, 9:16, for Stories/Reels/Shorts/TikTok).
 Video thumbnail: `thumbnail-vertical.png` (1080x1920, headline + phone; use it with the 9:16 video, or as a Story cover).
 Images: `cover.png` (1200x630 @2x, LinkedIn / X / Facebook link cards), `square.png` (1080x1080 @2x, Instagram / Threads / carousel first slide).
@@ -20,7 +20,7 @@ What I cared about:
 
 It's open source (Apache 2.0), built with Kotlin and Jetpack Compose, and installs straight from GitHub for now.
 
-Try it, and tell me what you'd change: https://hystericmoon.github.io/samar/
+Try it, and tell me what you'd change: https://samar.hahostudio.id/
 
 #Android #Privacy #ProductDesign #OpenSource #JetpackCompose
 
@@ -33,7 +33,7 @@ Blur faces before you share. Everything stays on your phone.
 
 samar is a free, open-source Android app: finds faces, blurs them, saves a clean copy. No accounts, no uploads, no tracking.
 
-https://hystericmoon.github.io/samar/
+https://samar.hahostudio.id/
 
 ## Instagram / Facebook
 
