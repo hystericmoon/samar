@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Haho colours, dark. Generated from tokens.json in haho-design-system. Do not edit this copy in an app: the next update writes over it. -->
+<resources>
+    <color name="haho_night">#170C3B</color>
+    <color name="haho_off_white">#F6F6F8</color>
+    <color name="haho_lime">#D1FF3C</color>
+    <color name="haho_lime_hover">#DCFF66</color>
+    <color name="haho_cool_grey">#DFE0E4</color>
+    <color name="haho_panel">#24154F</color>
+    <color name="haho_deep">#4A3591</color>
+    <color name="haho_wire">#7D6BC0</color>
+    <color name="haho_ground">#170C3B</color>
+    <color name="haho_surface">#24154F</color>
+    <color name="haho_surface_raised">#34216D</color>
+    <color name="haho_surface_quiet">#34216D</color>
+    <color name="haho_surface_sunk">#0F0729</color>
+    <color name="haho_line">#4A3785</color>
+    <color name="haho_line_control">#9486D8</color>
+    <color name="haho_ink">#F6F6F8</color>
+    <color name="haho_ink_muted">#D3CFE6</color>
+    <color name="haho_action">#D1FF3C</color>
+    <color name="haho_action_hover">#DCFF66</color>
+    <color name="haho_on_action">#170C3B</color>
+    <color name="haho_focus">#D1FF3C</color>
+    <color name="haho_coral">#FF9A6C</color>
+    <color name="haho_coral_hover">#FFB391</color>
+    <color name="haho_coral_mark">#FF9A6C</color>
+    <color name="haho_on_coral">#170C3B</color>
+    <color name="haho_coral_text">#FFAB85</color>
+    <color name="haho_coral_soft">#4D2447</color>
+    <color name="haho_butter">#FFD166</color>
+    <color name="haho_on_butter">#170C3B</color>
+    <color name="haho_scrim">#B8090419</color>
+    <color name="haho_data_1">#9178F0</color>
+    <color name="haho_data_2">#86A81A</color>
+    <color name="haho_data_3">#D4589C</color>
+    <color name="haho_data_4">#2F9CCC</color>
+    <color name="haho_data_5">#C98A1A</color>
+    <color name="haho_heat_1">#54409C</color>
+    <color name="haho_heat_2">#7460C2</color>
+    <color name="haho_heat_3">#9886E0</color>
+    <color name="haho_heat_4">#BFB2F2</color>
+    <color name="haho_heat_5">#ECE8FD</color>
+</resources>

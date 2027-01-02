@@ -4,15 +4,18 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
+// The Haho colours come from haho-design-system (see HahoColors.kt) and are updated by pull request.
+// Do not write their hex values here.
+
 /** Core Haho brand palette tokens. */
 object HahoBrand {
-    val Night = Color(0xFF170C3B)
-    val OffWhite = Color(0xFFF6F6F8)
-    val Lime = Color(0xFFD1FF3C)
-    val CoolGrey = Color(0xFFDFE0E4)
-    val Panel = Color(0xFF24154F)
-    val Deep = Color(0xFF4A3591)
-    val Wire = Color(0xFF7D6BC0)
+    val Night = HahoLight.Night
+    val OffWhite = HahoLight.OffWhite
+    val Lime = HahoLight.Lime
+    val CoolGrey = HahoLight.CoolGrey
+    val Panel = HahoLight.Panel
+    val Deep = HahoLight.Deep
+    val Wire = HahoLight.Wire
 }
 
 /** Role-based Haho design tokens that adapt automatically between Light and Night. */
@@ -41,48 +44,48 @@ data class SamarColors(
 )
 
 val LightColors = SamarColors(
-    ground = Color(0xFFDFE0E4),
-    surface = Color(0xFFF6F6F8),
-    surfaceRaised = Color(0xFFFFFFFF),
-    surfaceQuiet = Color(0xFFEBECF0),
-    surfaceSunk = Color(0xFFD1D3DA),
-    line = Color(0xFFCDCFD8),
-    lineControl = Color(0xFF7563B8),
-    ink = Color(0xFF170C3B),
-    inkMuted = Color(0xFF41376A),
-    action = Color(0xFF170C3B),
-    onAction = Color(0xFFF6F6F8),
-    butter = Color(0xFFFFD166),
-    onButter = Color(0xFF170C3B),
-    coral = Color(0xFFFF8F66),
-    onCoral = Color(0xFF170C3B),
-    coralText = Color(0xFF96300F),
-    coralSoft = Color(0xFFFFE4D9),
-    scrim = Color(0x8F170C3B),
-    knobOn = Color(0xFFD1FF3C),
+    ground = HahoLight.Ground,
+    surface = HahoLight.Surface,
+    surfaceRaised = HahoLight.SurfaceRaised,
+    surfaceQuiet = HahoLight.SurfaceQuiet,
+    surfaceSunk = HahoLight.SurfaceSunk,
+    line = HahoLight.Line,
+    lineControl = HahoLight.LineControl,
+    ink = HahoLight.Ink,
+    inkMuted = HahoLight.InkMuted,
+    action = HahoLight.Action,
+    onAction = HahoLight.OnAction,
+    butter = HahoLight.Butter,
+    onButter = HahoLight.OnButter,
+    coral = HahoLight.Coral,
+    onCoral = HahoLight.OnCoral,
+    coralText = HahoLight.CoralText,
+    coralSoft = HahoLight.CoralSoft,
+    scrim = HahoLight.Scrim,
+    knobOn = HahoLight.Lime,
     isDark = false,
 )
 
 val DarkColors = SamarColors(
-    ground = Color(0xFF170C3B),
-    surface = Color(0xFF24154F),
-    surfaceRaised = Color(0xFF34216D),
-    surfaceQuiet = Color(0xFF34216D),
-    surfaceSunk = Color(0xFF0F0729),
-    line = Color(0xFF4A3785),
-    lineControl = Color(0xFF9486D8),
-    ink = Color(0xFFF6F6F8),
-    inkMuted = Color(0xFFD3CFE6),
-    action = Color(0xFFD1FF3C),
-    onAction = Color(0xFF170C3B),
-    butter = Color(0xFFFFD166),
-    onButter = Color(0xFF170C3B),
-    coral = Color(0xFFFF9A6C),
-    onCoral = Color(0xFF170C3B),
-    coralText = Color(0xFFFFAB85),
-    coralSoft = Color(0xFF4D2447),
-    scrim = Color(0xB8090419),
-    knobOn = Color(0xFF170C3B),
+    ground = HahoDark.Ground,
+    surface = HahoDark.Surface,
+    surfaceRaised = HahoDark.SurfaceRaised,
+    surfaceQuiet = HahoDark.SurfaceQuiet,
+    surfaceSunk = HahoDark.SurfaceSunk,
+    line = HahoDark.Line,
+    lineControl = HahoDark.LineControl,
+    ink = HahoDark.Ink,
+    inkMuted = HahoDark.InkMuted,
+    action = HahoDark.Action,
+    onAction = HahoDark.OnAction,
+    butter = HahoDark.Butter,
+    onButter = HahoDark.OnButter,
+    coral = HahoDark.Coral,
+    onCoral = HahoDark.OnCoral,
+    coralText = HahoDark.CoralText,
+    coralSoft = HahoDark.CoralSoft,
+    scrim = HahoDark.Scrim,
+    knobOn = HahoDark.Night,
     isDark = true,
 )
 

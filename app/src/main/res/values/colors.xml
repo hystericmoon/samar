@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App icon: Lime mark on Night -->
-    <color name="icon_background">#170C3B</color>
-    <color name="icon_mark">#D1FF3C</color>
+    <color name="icon_background">@color/haho_night</color>
+    <color name="icon_mark">@color/haho_lime</color>
     <!-- Window background before Compose draws (avoids a flash) -->
-    <color name="window_background">#DFE0E4</color>
+    <color name="window_background">@color/haho_ground</color>
 </resources>
