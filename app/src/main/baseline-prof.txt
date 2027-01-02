@@ -1,0 +1,10 @@
+# Baseline profile rules for Samar cold startup and core editor/export flows.
+HSPLapp/samar/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLapp/samar/ui/home/HomeScreenKt;->HomeScreen**(**)**
+HSPLapp/samar/ui/editor/EditorScreenKt;->EditorScreen**(**)**
+HSPLapp/samar/editor/PhotoLoader;->load**(**)**
+HSPLapp/samar/effects/EffectRenderer;->render**(**)**
+HSPLapp/samar/export/Exporter;->renderToTempFile**(**)**
+HSPLapp/samar/data/RecentStore;->**(**)**
+HSPLid/hahostudio/compose/HahoThemeKt;->HahoTheme**(**)**
+HSPLid/hahostudio/compose/HahoColorTokensKt;->hahoColors**(**)**
