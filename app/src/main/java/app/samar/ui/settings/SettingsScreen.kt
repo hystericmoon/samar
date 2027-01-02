@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,6 +48,7 @@ import app.samar.data.SelectionMode
 import app.samar.data.ThemeMode
 import id.hahostudio.compose.HahoIconButton
 import id.hahostudio.compose.HahoSegment
+import app.samar.ui.components.PairOrStackText
 import app.samar.ui.components.UpdateSection
 import app.samar.ui.icons.SamarIcons
 import id.hahostudio.compose.Haho
@@ -91,7 +92,7 @@ fun SettingsScreen(
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         Row(
-            Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -182,13 +183,15 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
 private fun DetailRow(label: String, value: String, topDivider: Boolean = true) {
     val c = Haho.colors
     if (topDivider) HorizontalDivider(color = c.line)
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(label, style = Haho.type.ui, color = c.inkMuted)
-        Text(value, style = Haho.type.monoStrong, color = c.ink)
-    }
+    PairOrStackText(
+        start = label,
+        end = value,
+        style = Haho.type.ui,
+        color = c.inkMuted,
+        endStyle = Haho.type.monoStrong,
+        endColor = c.ink,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+    )
 }
 
 @Composable
@@ -227,7 +230,7 @@ private fun LicenseReader(notice: Notice, onBack: () -> Unit) {
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         Row(
-            Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -236,7 +239,7 @@ private fun LicenseReader(notice: Notice, onBack: () -> Unit) {
                 notice.name,
                 style = Haho.type.screenTitle,
                 color = c.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )

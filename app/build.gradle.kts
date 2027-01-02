@@ -58,6 +58,7 @@ android {
         unitTests.all {
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
             it.systemProperty("samar.capturePhase", System.getProperty("samar.capturePhase") ?: "")
+            it.systemProperty("samar.captureDir", System.getProperty("samar.captureDir") ?: "")
             it.systemProperty("samar.projectDir", rootDir.absolutePath)
         }
     }

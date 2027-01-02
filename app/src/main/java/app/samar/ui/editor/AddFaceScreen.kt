@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -49,12 +49,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.samar.editor.EditorViewModel
 import app.samar.editor.FaceRegion
 import app.samar.editor.RegionShape
+import app.samar.ui.components.PairOrStackContent
+import app.samar.ui.components.PairOrStackText
 import app.samar.ui.icons.SamarIcons
 import id.hahostudio.compose.Haho
 import id.hahostudio.compose.HahoButton
@@ -86,22 +89,58 @@ fun AddFaceScreen(vm: EditorViewModel) {
             .background(c.ground)
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        Row(
-            Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            HahoIconButton(SamarIcons.Close, "Close", onClick = vm::cancelDraft)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (vm.editingId != null) "Adjust blur area" else "Add blur area",
-                    style = Haho.type.screenTitle,
-                    color = c.ink,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text("Drag shape · pull handles", style = Haho.type.mono, color = c.inkMuted)
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val titleText = if (vm.editingId != null) "Adjust blur area" else "Add blur area"
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val titleW = with(density) {
+                measurer.measure(titleText, Haho.type.screenTitle, maxLines = 1, softWrap = false).size.width.toDp()
             }
-            HahoPillButton(text = "Reset", plain = true, onClick = vm::resetDraftToCenter)
+            val resetW = with(density) {
+                measurer.measure("Reset", Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp()
+            } + 28.dp
+            val fitsOneRow = 48.dp + 4.dp + titleW + 8.dp + resetW + 16.dp <= maxWidth
+            if (fitsOneRow) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    HahoIconButton(SamarIcons.Close, "Close", onClick = vm::cancelDraft)
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            titleText,
+                            style = Haho.type.screenTitle,
+                            color = c.ink,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        Text("Drag shape · pull handles", style = Haho.type.mono, color = c.inkMuted)
+                    }
+                    HahoPillButton(text = "Reset", plain = true, onClick = vm::resetDraftToCenter)
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        HahoIconButton(SamarIcons.Close, "Close", onClick = vm::cancelDraft)
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                titleText,
+                                style = Haho.type.screenTitle,
+                                color = c.ink,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Text("Drag shape · pull handles", style = Haho.type.mono, color = c.inkMuted)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        HahoPillButton(text = "Reset", plain = true, onClick = vm::resetDraftToCenter)
+                    }
+                }
+            }
         }
 
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -116,17 +155,13 @@ fun AddFaceScreen(vm: EditorViewModel) {
             )
         }
 
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                "Area ${draft.bounds.width().roundToInt()} × ${draft.bounds.height().roundToInt()} px",
-                style = Haho.type.mono,
-                color = c.inkMuted,
-            )
-            Text(String.format("Zoom %.1f×", vm.viewZoom), style = Haho.type.mono, color = c.inkMuted)
-        }
+        PairOrStackText(
+            start = "Area ${draft.bounds.width().roundToInt()} × ${draft.bounds.height().roundToInt()} px",
+            end = String.format("Zoom %.1f×", vm.viewZoom),
+            style = Haho.type.mono,
+            color = c.inkMuted,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp),
+        )
 
         Column(
             Modifier
@@ -138,25 +173,53 @@ fun AddFaceScreen(vm: EditorViewModel) {
                 .padding(horizontal = 16.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Shape", style = Haho.type.uiStrong, color = c.ink, modifier = Modifier.weight(1f))
-                Box(Modifier.background(c.surfaceQuiet, Haho.shapes.pill).padding(horizontal = 9.dp, vertical = 3.dp)) {
-                    Text("Covers hair & ears", style = Haho.type.mono, color = c.inkMuted)
-                }
+            val shapeW = with(density) {
+                measurer.measure("Shape", Haho.type.uiStrong, maxLines = 1, softWrap = false).size.width.toDp()
             }
+            val coversW = with(density) {
+                measurer.measure("Covers hair & ears", Haho.type.mono, maxLines = 1, softWrap = false).size.width.toDp()
+            } + 22.dp
+            PairOrStackContent(
+                startWidth = shapeW,
+                endWidth = coversW,
+                modifier = Modifier.fillMaxWidth(),
+                startContent = {
+                    Text("Shape", style = Haho.type.uiStrong, color = c.ink)
+                },
+                endContent = {
+                    Box(Modifier.background(c.surfaceQuiet, Haho.shapes.pill).padding(horizontal = 9.dp, vertical = 3.dp)) {
+                        Text("Covers hair & ears", style = Haho.type.mono, color = c.inkMuted)
+                    }
+                },
+            )
             HahoSegment(
                 options = RegionShape.entries,
                 selected = draft.shape,
                 label = { it.name },
                 onSelect = vm::setDraftShape,
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HahoButton("Cancel", onClick = vm::cancelDraft, kind = HahoButtonKind.Outline, modifier = Modifier.weight(1f))
-                HahoButton(
-                    if (vm.editingId != null) "Update blur" else "Add blur",
-                    onClick = vm::commitDraft,
-                    modifier = Modifier.weight(1.35f),
-                )
+            val confirmText = if (vm.editingId != null) "Update blur" else "Add blur"
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val cancelW = with(density) {
+                    measurer.measure("Cancel", Haho.type.button, maxLines = 1, softWrap = false).size.width.toDp()
+                } + 40.dp
+                val confirmW = with(density) {
+                    measurer.measure(confirmText, Haho.type.button, maxLines = 1, softWrap = false).size.width.toDp()
+                } + 40.dp
+                val gap = 8.dp
+                val avail = (maxWidth - gap).coerceAtLeast(0.dp)
+                val fitsRow = cancelW <= avail * (1f / 2.35f) && confirmW <= avail * (1.35f / 2.35f)
+                if (fitsRow) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        HahoButton("Cancel", onClick = vm::cancelDraft, kind = HahoButtonKind.Outline, modifier = Modifier.weight(1f))
+                        HahoButton(confirmText, onClick = vm::commitDraft, modifier = Modifier.weight(1.35f))
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HahoButton(confirmText, onClick = vm::commitDraft, modifier = Modifier.fillMaxWidth())
+                        HahoButton("Cancel", onClick = vm::cancelDraft, kind = HahoButtonKind.Outline, modifier = Modifier.fillMaxWidth())
+                    }
+                }
             }
         }
     }
