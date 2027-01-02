@@ -72,7 +72,10 @@ class BatchCheckTest {
     @Test fun labelsAndFailures() {
         assertEquals("Save anyway", anywayLabel(BatchAction.Save))
         assertEquals("Share anyway", anywayLabel(BatchAction.Share))
-        assertEquals("Saved 2 of 5. Then one photo could not be exported.", batchFailureText(BatchAction.Save, 2, 5))
+        assertEquals("Saved 2 of 5. 3 photos could not be exported.", batchFailureText(BatchAction.Save, 2, 5))
+        assertEquals("Saved 4 of 5. One photo could not be exported.", batchFailureText(BatchAction.Save, 4, 5))
+        assertEquals("4 of 5 ready to share. One photo could not be exported.", batchFailureText(BatchAction.Share, 4, 5))
+        assertEquals("1 of 3 ready to share. 2 photos could not be exported.", batchFailureText(BatchAction.Share, 1, 3))
         assertEquals("No photos were saved. One photo could not be exported.", batchFailureText(BatchAction.Save, 0, 5))
         assertEquals("Nothing was shared. One photo could not be exported.", batchFailureText(BatchAction.Share, 0, 5))
     }

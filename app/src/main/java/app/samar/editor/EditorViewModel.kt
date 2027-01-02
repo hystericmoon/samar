@@ -78,6 +78,16 @@ private const val MIN_DRAFT = 16f
 
 class EditorViewModel(app: Application) : AndroidViewModel(app) {
 
+    // --- What is done to one photo. Replaced only by tests, to put a bad photo in a batch. ---
+
+    internal var loadPhoto: suspend (Uri) -> Bitmap = { PhotoLoader.load(getApplication(), it) }
+    internal var findFaces: suspend (Bitmap) -> List<FaceRegion> = { FaceFinder.detect(it) }
+    internal var renderCopy: suspend (Uri, List<FaceRegion>, Int, Effect, Float, ExportOptions, Int) -> File =
+        { source, regions, width, e, i, options, color ->
+            Exporter.renderToTempFile(getApplication(), source, regions, width, e, i, options, color)
+        }
+    internal var saveCopy: suspend (File) -> Unit = { Exporter.saveToGallery(getApplication(), it) }
+
     var uri: Uri? by mutableStateOf(null); private set
     var fileName: String? by mutableStateOf(null); private set
     var loading by mutableStateOf(false); private set
@@ -129,6 +139,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     /** The button that was pressed. */
     var batchAction by mutableStateOf<BatchAction?>(null); private set
     var batchQuestion by mutableStateOf<BatchQuestion?>(null); private set
+    /** What to say when not every photo made it; null when all did. */
     var batchFailure by mutableStateOf<String?>(null); private set
     /** Rendered copies waiting for the screen to open the share sheet. */
     var batchShare by mutableStateOf<List<Uri>?>(null); private set
@@ -347,12 +358,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     private fun startBatch(action: BatchAction) {
         if (exportStatus.isWorking || batchRunJob?.isActive == true || batchQuestion != null) return
         if (loading) return
-        if (!readyToExport) { // the open photo could not be read: say so instead of doing nothing
-            batchFailure = batchFailureText(action, 0, batchUris.size)
-            exportStatus = ExportStatus.Failed
-            return
-        }
-        saveCurrentToBatch()
+        saveCurrentToBatch() // does nothing if the open photo could not be read: it is checked below
         val list = batchUris.toList()
         batchAction = action
         batchFailure = null
@@ -360,24 +366,22 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         batchProgress = 0 to list.size
         exportStatus = ExportStatus.Checking
         batchCheckJob = viewModelScope.launch {
-            try {
-                list.forEachIndexed { idx, u ->
-                    if (u !in batchEdits && u !in batchFound) {
-                        val b = PhotoLoader.load(getApplication(), u)
-                        val found = FaceFinder.detect(b)
+            list.forEachIndexed { idx, u ->
+                if (u !in batchEdits && u !in batchFound) {
+                    // A photo that cannot be checked stays unknown, so it is never written.
+                    try {
+                        val b = loadPhoto(u)
+                        val found = findFaces(b)
                         currentCoroutineContext().ensureActive()
                         batchFound[u] = FoundFaces(found, b.width)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) { // also OutOfMemoryError: one photo, not the batch
+                        currentCoroutineContext().ensureActive()
+                        Log.w("samar", "Batch check failed for one photo", e)
                     }
-                    batchProgress = (idx + 1) to list.size
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                currentCoroutineContext().ensureActive()
-                Log.w("samar", "Batch check failed", e)
-                batchFailure = batchFailureText(action, 0, list.size)
-                exportStatus = ExportStatus.Failed
-                return@launch
+                batchProgress = (idx + 1) to list.size
             }
             val count = batchVisible
             if (count.photos == 0) {
@@ -429,14 +433,14 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun runBatch(action: BatchAction) {
+        // null = its faces could not be checked: counted as failed, never written.
         val items = batchUris.map { u ->
-            val itemFaces = facesFor(u) ?: return // never happens after the check; export nothing if it does
+            val itemFaces = facesFor(u) ?: return@map null
             val edits = batchEdits[u]
             if (edits != null) {
                 RenderItem(u, itemFaces, edits.previewWidth, edits.effect, edits.intensity, edits.solidColor)
             } else {
-                val width = batchFound[u]?.previewWidth ?: return
-                RenderItem(u, itemFaces, width, effect, intensity, solidColor)
+                batchFound[u]?.let { RenderItem(u, itemFaces, it.previewWidth, effect, intensity, solidColor) }
             }
         }
         val opts = exportOptions
@@ -446,27 +450,21 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         exportStatus = if (action == BatchAction.Save) ExportStatus.Saving else ExportStatus.PreparingShare
         batchRunJob = viewModelScope.launch {
             val shared = mutableListOf<File>()
-            var done = 0
+            var good = 0
             var handedOver = false
             // A save that outlives its batch (closed meanwhile) must not touch the next one.
             fun sameBatch() = generation == batchGeneration
             try {
-                for (item in items) {
-                    val file = Exporter.renderToTempFile(
-                        getApplication(), item.uri, item.faces, item.previewWidth,
-                        item.effect, item.intensity, opts, item.solidColor,
-                    )
-                    if (action == BatchAction.Save) {
-                        Exporter.saveToGallery(getApplication(), file)
-                        file.delete()
-                        addBatchItemToRecent(item)
-                    } else {
-                        shared += file
-                    }
-                    done++
-                    if (sameBatch()) batchProgress = done to items.size
+                items.forEachIndexed { idx, item ->
+                    if (item != null && writeBatchItem(item, action, opts, shared)) good++
+                    if (sameBatch()) batchProgress = (idx + 1) to items.size
                 }
                 if (!sameBatch()) return@launch
+                if (good < items.size) batchFailure = batchFailureText(action, good, items.size)
+                if (good == 0) {
+                    exportStatus = ExportStatus.Failed
+                    return@launch
+                }
                 if (action == BatchAction.Save) {
                     exportStatus = ExportStatus.Saved
                 } else {
@@ -481,7 +479,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                 currentCoroutineContext().ensureActive()
                 Log.w("samar", "Batch export failed", e)
                 if (sameBatch()) {
-                    batchFailure = batchFailureText(action, done, items.size)
+                    batchFailure = batchFailureText(action, 0, items.size)
                     exportStatus = ExportStatus.Failed
                 }
             } finally {
@@ -490,8 +488,48 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Writes one photo of a batch. False when it failed; only cancellation gets past this. */
+    private suspend fun writeBatchItem(
+        item: RenderItem,
+        action: BatchAction,
+        options: ExportOptions,
+        shared: MutableList<File>,
+    ): Boolean {
+        try {
+            val file = renderCopy(
+                item.uri, item.faces, item.previewWidth,
+                item.effect, item.intensity, options, item.solidColor,
+            )
+            if (action == BatchAction.Share) {
+                shared += file
+                return true
+            }
+            try {
+                saveCopy(file)
+            } finally {
+                file.delete()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            currentCoroutineContext().ensureActive()
+            Log.w("samar", "Batch export failed for one photo", e)
+            return false
+        }
+        // The photo is in the gallery now: a problem with Recent does not make it a failed one.
+        try {
+            addBatchItemToRecent(item)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            currentCoroutineContext().ensureActive()
+            Log.w("samar", "Couldn't add a batch photo to Recent", e)
+        }
+        return true
+    }
+
     private suspend fun addBatchItemToRecent(item: RenderItem) {
-        val b = PhotoLoader.load(getApplication(), item.uri)
+        val b = loadPhoto(item.uri)
         val thumb = withContext(Dispatchers.Default) {
             EffectRenderer.render(b, item.faces, item.effect, item.intensity, item.solidColor)
         }
@@ -612,7 +650,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         loadJob = viewModelScope.launch {
             try {
                 fileName = withContext(Dispatchers.IO) { displayName(newUri) }
-                val bitmap = PhotoLoader.load(getApplication(), newUri)
+                val bitmap = loadPhoto(newUri)
                 base = bitmap
                 when {
                     batchSaved != null -> {
@@ -632,14 +670,14 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                             (keepBatch && newUri in batchHideAll)
                         // The batch check may have searched this photo already.
                         val found = if (keepBatch) batchFound[newUri]?.faces else null
-                        faces = (found ?: FaceFinder.detect(bitmap)).map { it.copy(blurred = auto) }
+                        faces = (found ?: findFaces(bitmap)).map { it.copy(blurred = auto) }
                     }
                 }
                 updateBatchCount()
                 rerender()
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) { // also OutOfMemoryError: a photo too big to open must not close samar
                 currentCoroutineContext().ensureActive()
                 Log.w("samar", "Couldn't open photo", e)
                 failed = true

@@ -157,6 +157,9 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                     }
                 }
 
+                // A share with some photos left out: said where it is seen when the share sheet closes.
+                if (vm.isBatch && status == ExportStatus.Idle) vm.batchFailure?.let { HahoCheckBanner(it, announce = true) }
+
                 // Conditional privacy Check banner (quiet when everything is safe)
                 val visibleFaces = vm.faces.count { !it.blurred }
                 if (!options.removeMetadata) {
@@ -313,7 +316,7 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                     ),
             ) {
                 HahoToast(
-                    message = if (vm.isBatch) "Saved ${vm.batchUris.size} to Pictures/${Exporter.ALBUM}"
+                    message = if (vm.isBatch) vm.batchFailure ?: "Saved ${vm.batchUris.size} to Pictures/${Exporter.ALBUM}"
                     else "Saved to Pictures/${Exporter.ALBUM}",
                     actionLabel = "Done",
                     onAction = onDone,

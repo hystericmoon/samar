@@ -63,10 +63,16 @@ fun anywayLabel(action: BatchAction) = if (action == BatchAction.Save) "Save any
 
 fun batchBanner(count: VisibleCount) = "${questionTitle(count)}. You can hide them before you save."
 
-fun batchFailureText(action: BatchAction, saved: Int, total: Int) = when {
-    action == BatchAction.Share -> "Nothing was shared. One photo could not be exported."
-    saved == 0 -> "No photos were saved. One photo could not be exported."
-    else -> "Saved $saved of $total. Then one photo could not be exported."
+/** [good] of [total] photos were written; the rest were skipped. */
+fun batchFailureText(action: BatchAction, good: Int, total: Int): String {
+    if (good == 0) {
+        val nothing = if (action == BatchAction.Share) "Nothing was shared." else "No photos were saved."
+        return "$nothing One photo could not be exported."
+    }
+    val failed = total - good
+    val done = if (action == BatchAction.Share) "$good of $total ready to share." else "Saved $good of $total."
+    return if (failed == 1) "$done One photo could not be exported."
+    else "$done $failed photos could not be exported."
 }
 
 private val fileCounter = AtomicInteger()
