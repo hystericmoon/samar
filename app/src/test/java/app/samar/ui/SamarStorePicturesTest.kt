@@ -54,7 +54,7 @@ import java.io.FileOutputStream
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [32], qualifiers = "w346dp-h750dp-xhdpi")
+@Config(sdk = [32], qualifiers = "w360dp-h780dp-xhdpi")
 class SamarStorePicturesTest {
 
     @get:Rule
@@ -137,7 +137,7 @@ class SamarStorePicturesTest {
         rule.setContent {
             CompositionLocalProvider(LocalHahoReduceMotion provides true) {
                 HahoTheme(theme = HahoThemeId.Studio, mode = mode) {
-                    Box(Modifier.size(346.dp, 750.dp).testTag("root")) {
+                    Box(Modifier.size(360.dp, 780.dp).testTag("root")) {
                         when (screen) {
                             "home" -> HomeScreen(
                                 activePreset = SamarPresets.default,
