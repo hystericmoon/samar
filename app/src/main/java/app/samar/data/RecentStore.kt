@@ -12,6 +12,7 @@ import app.samar.editor.FaceRegion
 import app.samar.editor.RegionShape
 import app.samar.effects.Effect
 import app.samar.effects.EffectRenderer
+import app.samar.effects.PaperShape
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -45,6 +46,7 @@ data class RecentEntry(
     val regions: List<SavedRegion>,
     val thumbnail: File,
     val solidColor: Int = EffectRenderer.SOLID_FILL,
+    val paperShape: PaperShape = PaperShape.Arch,
 )
 
 /**
@@ -74,6 +76,7 @@ class RecentStore private constructor(private val context: Context) {
         imageWidth: Int,
         imageHeight: Int,
         result: Bitmap,
+        paperShape: PaperShape = PaperShape.Arch,
     ) {
         keepAccess(source)
         val id = UUID.randomUUID().toString()
@@ -87,7 +90,7 @@ class RecentStore private constructor(private val context: Context) {
                 it.blurred, it.shape, it.manual,
             )
         }
-        val entry = RecentEntry(id, System.currentTimeMillis(), source, effect, intensity, regions, thumb, solidColor)
+        val entry = RecentEntry(id, System.currentTimeMillis(), source, effect, intensity, regions, thumb, solidColor, paperShape)
 
         val replaced = entries.filter { it.source == source }
         replaced.forEach { it.thumbnail.delete() }
@@ -147,6 +150,7 @@ class RecentStore private constructor(private val context: Context) {
                 put("effect", e.effect.name)
                 put("intensity", e.intensity.toDouble())
                 put("solidColor", e.solidColor)
+                put("paperShape", e.paperShape.name)
                 put("thumbnail", e.thumbnail.name)
                 put("regions", JSONArray().apply {
                     e.regions.forEach { r ->
@@ -184,11 +188,12 @@ class RecentStore private constructor(private val context: Context) {
                 id = o.getString("id"),
                 savedAt = o.getLong("savedAt"),
                 source = Uri.parse(o.getString("source")),
-                effect = Effect.valueOf(o.getString("effect")),
+                effect = runCatching { Effect.valueOf(o.getString("effect")) }.getOrDefault(Effect.Gaussian),
                 intensity = o.getDouble("intensity").toFloat(),
                 regions = regions,
                 thumbnail = thumb,
                 solidColor = o.optInt("solidColor", EffectRenderer.SOLID_FILL),
+                paperShape = runCatching { PaperShape.valueOf(o.optString("paperShape", PaperShape.Arch.name)) }.getOrDefault(PaperShape.Arch),
             )
         }
     }.getOrDefault(emptyList())

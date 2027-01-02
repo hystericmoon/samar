@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- App icon: Neon mark on Navy -->
-    <color name="icon_background">#1F06AC</color>
-    <color name="icon_mark">#E3EF4F</color>
+    <!-- App icon: Lime mark on Night (drop-in logo placeholder) -->
+    <color name="icon_background">#170C3B</color>
+    <color name="icon_mark">#D1FF3C</color>
     <!-- Window background before Compose draws (avoids a flash) -->
-    <color name="window_background">#E9EDF9</color>
+    <color name="window_background">#DFE0E4</color>
 </resources>

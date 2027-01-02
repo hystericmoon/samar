@@ -8,35 +8,71 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-/** Line icons on a 24 grid, 2px stroke. Tint them with Icon(tint = …). */
+/**
+ * Haho line icons on a 24×24 grid, 1.8px stroke, round ends.
+ * No eye icons (use the explicit "Original" pill instead).
+ */
 object SamarIcons {
+
+    val Back: ImageVector by lazy { lineIcon("Back", "M14.5,5.5L8,12l6.5,6.5") }
+
+    val ChevronRight: ImageVector by lazy { lineIcon("ChevronRight", "M9.5,5.5L16,12l-6.5,6.5") }
+
+    val ArrowRight: ImageVector by lazy { lineIcon("ArrowRight", "M5,12h14", "M13,6l6,6l-6,6") }
+
+    val Plus: ImageVector by lazy { lineIcon("Plus", "M12,5v14", "M5,12h14") }
+
+    val Check: ImageVector by lazy { lineIcon("Check", "M5,12.5l4.8,4.8L19,7.5") }
+
+    val Close: ImageVector by lazy { lineIcon("Close", "M6.5,6.5l11,11", "M17.5,6.5l-11,11") }
+
+    val Trash: ImageVector by lazy {
+        lineIcon(
+            "Trash",
+            "M4.5,7h15",
+            "M9.5,7V4.5h5V7",
+            "M6.5,7l1,13h9l1,-13",
+            "M10.3,10.5v6",
+            "M13.7,10.5v6",
+        )
+    }
+
+    val Download: ImageVector by lazy {
+        lineIcon("Download", "M12,4v11.5", "M7,10.5l5,5l5,-5", "M4.5,20h15")
+    }
+
+    val Share: ImageVector by lazy {
+        lineIcon(
+            "Share",
+            "M18,5a3,3 0,1 0,0.01 0z",
+            "M6,12a3,3 0,1 0,0.01 0z",
+            "M18,19a3,3 0,1 0,0.01 0z",
+            "M8.6,13.5l6.8,4",
+            "M15.4,6.5l-6.8,4",
+        )
+    }
 
     val Sun: ImageVector by lazy {
         lineIcon(
             "Sun",
-            "M12,8a4,4 0,1 0,0.01 0z",
-            "M12,2v2", "M12,20v2", "M2,12h2", "M20,12h2",
-            "M4.93,4.93l1.41,1.41", "M17.66,17.66l1.41,1.41",
-            "M4.93,19.07l1.41,-1.41", "M17.66,6.34l1.41,-1.41",
+            "M12,8a4,4 0,1 1,0 8a4,4 0,0 1,0 -8",
+            "M12,2.5v2", "M12,19.5v2", "M2.5,12h2", "M19.5,12h2",
+            "M5.3,5.3l1.4,1.4", "M17.3,17.3l1.4,1.4",
+            "M5.3,18.7l1.4,-1.4", "M17.3,6.7l1.4,-1.4",
         )
     }
-
-    val Info: ImageVector by lazy { lineIcon("Info", "M12,3a9,9 0,1 0,0.01 0z", "M12,11v6", "M12,7.5v0.5") }
 
     val Moon: ImageVector by lazy {
-        lineIcon("Moon", "M12,3a6,6 0,0 0,9 9a9,9 0,1 1,-9 -9z")
+        lineIcon("Moon", "M12.5,3.5a7.5,7.5 0,0 0,8 8a8.5,8.5 0,1 1,-8 -8z")
     }
 
-    val Photo: ImageVector by lazy {
+    val Settings: ImageVector by lazy {
         lineIcon(
-            "Photo",
-            "M5,3h14a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2h-14a2,2 0,0 1,-2 -2v-14a2,2 0,0 1,2 -2z",
-            "M9,7a2,2 0,1 0,0.01 0z",
-            "M21,15l-3.09,-3.09a2,2 0,0 0,-2.82 0L6,21",
+            "Settings",
+            "M12,3l7.8,4.5v9L12,21l-7.8,-4.5v-9z",
+            "M12,9a3,3 0,1 1,0 6a3,3 0,0 1,0 -6",
         )
     }
-
-    val Back: ImageVector by lazy { lineIcon("Back", "M19,12H5", "M12,19l-7,-7l7,-7") }
 
     val Undo: ImageVector by lazy {
         lineIcon(
@@ -46,37 +82,63 @@ object SamarIcons {
         )
     }
 
-    val Check: ImageVector by lazy { lineIcon("Check", "M20,6L9,17l-5,-5") }
-
-    val Plus: ImageVector by lazy { lineIcon("Plus", "M12,5v14", "M5,12h14") }
-
-    val Download: ImageVector by lazy { lineIcon("Download", "M12,4v11", "M7,10l5,5l5,-5", "M5,20h14") }
-
-    val Share: ImageVector by lazy {
+    val Alert: ImageVector by lazy {
         lineIcon(
-            "Share",
-            "M18,2a3,3 0,1 0,0.01 0z", "M6,9a3,3 0,1 0,0.01 0z", "M18,16a3,3 0,1 0,0.01 0z",
-            "M8.59,13.51l6.83,3.98", "M15.41,6.51l-6.82,3.98",
+            "Alert",
+            "M12,3.5a8.5,8.5 0,1 1,0 17a8.5,8.5 0,0 1,0 -17",
+            "M12,7.8v5",
+            "M12,16v0.1",
         )
     }
 
-    val Close: ImageVector by lazy { lineIcon("Close", "M18,6L6,18", "M6,6l12,12") }
+    val Refresh: ImageVector by lazy {
+        lineIcon(
+            "Refresh",
+            "M19.5,12a7.5,7.5 0,1 1,-2.2 -5.3L19.5,8.5",
+            "M19.5,4v4.5H15",
+        )
+    }
 
-    private const val EYE = "M2.06,12.35a1,1 0,0 1,0 -0.7a10.75,10.75 0,0 1,19.88 0a1,1 0,0 1,0 0.7a10.75,10.75 0,0 1,-19.88 0z"
-    private const val PUPIL = "M12,9a3,3 0,1 0,0.01 0z"
-
-    val Eye: ImageVector by lazy { lineIcon("Eye", EYE, PUPIL) }
-
-    val EyeOff: ImageVector by lazy { lineIcon("EyeOff", EYE, PUPIL, "M3,3l18,18") }
-
-    // Four corner brackets: the face boxes. With a slash: boxes hidden (preview).
-    private val FRAME = arrayOf("M4,9V5h4", "M16,5h4v4", "M20,15v4h-4", "M8,19H4v-4")
-    val Frame: ImageVector by lazy { lineIcon("Frame", *FRAME) }
-    val FrameOff: ImageVector by lazy { lineIcon("FrameOff", *FRAME, "M3,3l18,18") }
-
-    // Magnifier with a minus: zoom back out to fit.
     val ZoomOut: ImageVector by lazy {
-        lineIcon("ZoomOut", "M11,4a7,7 0,1 0,0.01 0z", "M21,21l-4.35,-4.35", "M8,11h6")
+        lineIcon(
+            "ZoomOut",
+            "M10.5,4a6.5,6.5 0,1 1,0 13a6.5,6.5 0,0 1,0 -13",
+            "M15.3,15.3L20,20",
+            "M7.5,10.5h6",
+        )
+    }
+
+    val CompareArrows: ImageVector by lazy {
+        lineIcon(
+            "CompareArrows",
+            "M4,9h14",
+            "M14.5,5.5L18,9l-3.5,3.5",
+            "M20,15H6",
+            "M9.5,11.5L6,15l3.5,3.5",
+        )
+    }
+
+    val Batch: ImageVector by lazy {
+        lineIcon(
+            "Batch",
+            "M4,4h6.5v6.5H4z",
+            "M13.5,4H20v6.5h-6.5z",
+            "M4,13.5h6.5V20H4z",
+            "M13.5,13.5H20V20h-6.5z",
+        )
+    }
+
+    val Shield: ImageVector by lazy {
+        lineIcon("Shield", "M12,3l7.5,2.5V11c0,5 -3.2,8.2 -7.5,10c-4.3,-1.8 -7.5,-5 -7.5,-10V5.5z")
+    }
+
+    val Photo: ImageVector by lazy {
+        lineIcon(
+            "Photo",
+            "M5,4h14a2,2 0,0 1,2 2v12a2,2 0,0 1,-2 2H5a2,2 0,0 1,-2 -2V6a2,2 0,0 1,2 -2z",
+            "M9,8.5a1.5,1.5 0,1 1,0 3a1.5,1.5 0,0 1,0 -3",
+            "M21,15.5l-4,-4l-8,8.5",
+        )
     }
 
     private fun lineIcon(name: String, vararg paths: String): ImageVector =
@@ -91,7 +153,7 @@ object SamarIcons {
                 addPath(
                     pathData = addPathNodes(it),
                     stroke = SolidColor(Color.Black),
-                    strokeLineWidth = 2f,
+                    strokeLineWidth = 1.8f,
                     strokeLineCap = StrokeCap.Round,
                     strokeLineJoin = StrokeJoin.Round,
                 )

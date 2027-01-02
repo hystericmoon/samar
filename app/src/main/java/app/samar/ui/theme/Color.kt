@@ -4,69 +4,96 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** Colour tokens from DESIGN_BRIEF.md. Names match the brief's token table. */
+/** Core Haho brand palette tokens. */
+object HahoBrand {
+    val Night = Color(0xFF170C3B)
+    val OffWhite = Color(0xFFF6F6F8)
+    val Lime = Color(0xFFD1FF3C)
+    val CoolGrey = Color(0xFFDFE0E4)
+    val Panel = Color(0xFF24154F)
+    val Deep = Color(0xFF4A3591)
+    val Wire = Color(0xFF7D6BC0)
+}
+
+/** Role-based Haho design tokens that adapt automatically between Light and Night. */
 @Immutable
 data class SamarColors(
-    val background: Color,
+    val ground: Color,
     val surface: Color,
-    val text: Color,
-    val mutedText: Color,
-    val outline: Color,
-    val divider: Color,
-    val accent: Color,
-    val accentTint: Color,
-    val textOnAccent: Color,
-    /** Strong highlight for numbers and the selected state (Neon in dark, Navy in light). */
-    val emphasis: Color,
-    /** Background: [backgroundTop] glows at the top-left and fades into [background]. */
-    val backgroundTop: Color,
-    val glow: Color,
+    val surfaceRaised: Color,
+    val surfaceQuiet: Color,
+    val surfaceSunk: Color,
+    val line: Color,
+    val lineControl: Color,
+    val ink: Color,
+    val inkMuted: Color,
+    val action: Color,
+    val onAction: Color,
+    val butter: Color,
+    val onButter: Color,
+    val coral: Color,
+    val onCoral: Color,
+    val coralText: Color,
+    val coralSoft: Color,
+    val scrim: Color,
+    val knobOn: Color,
     val isDark: Boolean,
 )
 
 val LightColors = SamarColors(
-    background = Color(0xFFE9EDF9),   // Paper (blue-tinted)
-    surface = Color(0xFFFFFFFF),      // White
-    text = Color(0xFF15141C),         // Ink
-    mutedText = Color(0xFF55536A),
-    outline = Color(0xFF8C89A3),
-    divider = Color(0xFFDEDCE8),
-    accent = Color(0xFF1F06AC),       // Navy
-    accentTint = Color(0xFFE4E1F7),   // Haze (navy tint)
-    textOnAccent = Color(0xFFFFFFFF),
-    emphasis = Color(0xFF1F06AC),
-    backgroundTop = Color(0xFFF4F6FD),
-    glow = Color(0x385882E8),
+    ground = Color(0xFFDFE0E4),
+    surface = Color(0xFFF6F6F8),
+    surfaceRaised = Color(0xFFFFFFFF),
+    surfaceQuiet = Color(0xFFEBECF0),
+    surfaceSunk = Color(0xFFD1D3DA),
+    line = Color(0xFFCDCFD8),
+    lineControl = Color(0xFF7563B8),
+    ink = Color(0xFF170C3B),
+    inkMuted = Color(0xFF41376A),
+    action = Color(0xFF170C3B),
+    onAction = Color(0xFFF6F6F8),
+    butter = Color(0xFFFFD166),
+    onButter = Color(0xFF170C3B),
+    coral = Color(0xFFFF8F66),
+    onCoral = Color(0xFF170C3B),
+    coralText = Color(0xFF96300F),
+    coralSoft = Color(0xFFFFE4D9),
+    scrim = Color(0x8F170C3B),
+    knobOn = Color(0xFFD1FF3C),
     isDark = false,
 )
 
 val DarkColors = SamarColors(
-    background = Color(0xFF090B2A),   // Night (navy)
-    surface = Color(0xFF151A4E),      // Panel
-    text = Color(0xFFEEF0FF),         // Mist
-    mutedText = Color(0xFF9AA3D6),
-    outline = Color(0xFF5C67A8),
-    divider = Color(0xFF242A63),
-    accent = Color(0xFF5882E8),       // Cornflower
-    accentTint = Color(0xFF1E2550),   // Dusk (blue)
-    textOnAccent = Color(0xFF0B0A24),
-    emphasis = Color(0xFFE3EF4F),     // Neon
-    backgroundTop = Color(0xFF0E1240),
-    glow = Color(0x475882E8),
+    ground = Color(0xFF170C3B),
+    surface = Color(0xFF24154F),
+    surfaceRaised = Color(0xFF34216D),
+    surfaceQuiet = Color(0xFF34216D),
+    surfaceSunk = Color(0xFF0F0729),
+    line = Color(0xFF4A3785),
+    lineControl = Color(0xFF9486D8),
+    ink = Color(0xFFF6F6F8),
+    inkMuted = Color(0xFFD3CFE6),
+    action = Color(0xFFD1FF3C),
+    onAction = Color(0xFF170C3B),
+    butter = Color(0xFFFFD166),
+    onButter = Color(0xFF170C3B),
+    coral = Color(0xFFFF9A6C),
+    onCoral = Color(0xFF170C3B),
+    coralText = Color(0xFFFFAB85),
+    coralSoft = Color(0xFF4D2447),
+    scrim = Color(0xB8090419),
+    knobOn = Color(0xFF170C3B),
     isDark = true,
 )
 
-/**
- * Controls drawn over photos (face boxes, face toggles, the blur-area shape, the Home hero badge).
- * Fixed in both themes: neon yellow reads on almost any photo, with navy marks and a dark halo
- * so it still holds 3:1 on light photos.
- */
+/** Fixed high-contrast colours for marks drawn directly over photos. */
 object Overlay {
-    val Highlight = Color(0xFFE3EF4F)   // Neon
-    val Ink = Color(0xFF1F06AC)         // Navy
+    val Highlight = HahoBrand.Lime
+    val Ink = HahoBrand.Night
+    val Light = HahoBrand.OffWhite
 }
 
-/** Photo placeholder colours (previews and empty states only; never theme-tinted). */
+/** Neutral placeholder tint for thumbnails while decoding. */
 object PhotoPlaceholder {
     val A = Color(0xFFC9D6D3)
     val B = Color(0xFFBFD0CE)
