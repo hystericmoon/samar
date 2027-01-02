@@ -10,9 +10,9 @@ html{scroll-behavior:smooth}
 
 /* First screen */
 .hero{position:relative;isolation:isolate;overflow:hidden;background:var(--night);color:var(--off-white);padding-block:112px clamp(32px,4vw,64px)}
-/* The grainy light. It stays behind the photo, so the words keep their dark ground */
-.grain{position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity 600ms var(--ease-out);-webkit-mask-image:linear-gradient(90deg,#0002 18%,#000 46%);mask-image:linear-gradient(90deg,#0002 18%,#000 46%)}
-.grain.on{opacity:1}
+/* The kinetic grid (grid.js). It is faint behind the words and full on the photo side */
+.grid{position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,#00000080 40%,#000 58%);mask-image:linear-gradient(90deg,#00000080 40%,#000 58%)}
+.grid canvas{display:block;width:100%;height:100%}
 .hero .haho-wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,4vw,64px);align-items:center;min-height:min(780px,calc(100svh - 176px))}
 .hero h1{font:800 clamp(44px,6.1vw,92px)/.96 var(--font-display);font-stretch:118%;letter-spacing:-.035em;text-wrap:balance}
 .lead{font-size:clamp(18px,1.5vw,21px);line-height:1.5;max-width:30em!important;color:var(--ink-muted)}
@@ -103,7 +103,7 @@ html{scroll-behavior:smooth}
 @media(max-width:959px){
  .hero .haho-wrap,.facts,.colours .haho-wrap,.get .haho-wrap{grid-template-columns:minmax(0,1fr)}
  .hero .haho-wrap{min-height:0}
- .grain{-webkit-mask-image:linear-gradient(#0001 420px,#000 640px);mask-image:linear-gradient(#0001 420px,#000 640px)}
+ .grid{-webkit-mask-image:linear-gradient(#00000080 480px,#000 640px);mask-image:linear-gradient(#00000080 480px,#000 640px)}
  .steps{grid-template-columns:minmax(0,1fr)}
  .step{height:auto;max-height:620px}
  .top nav{display:none}.top .haho-btn{margin-inline-start:auto}
@@ -122,4 +122,4 @@ html{scroll-behavior:smooth}
  .hero .haho-btn,.get .haho-btn{width:100%}.hero .haho-btn{justify-content:space-between}
 }
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.name g,.step .phone,.face span,.grain{transition:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.name g,.step .phone,.face span{transition:none}}

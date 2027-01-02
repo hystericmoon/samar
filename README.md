@@ -149,7 +149,6 @@ samar doesn't collect, store or send any data. Photos are read only when you pic
 
 ## Credits
 
-- The grainy light on the website: [Paper Shaders](https://github.com/paper-design/shaders), Apache License 2.0.
 - Fonts: Mona Sans, Inter and JetBrains Mono, under the [SIL Open Font License 1.1](haho/src/main/res/raw).
 - Face detection: [Google ML Kit](https://developers.google.com/ml-kit/vision/face-detection) (bundled model).
 - Every library's licence is listed in the app under *Settings → Open-source notices*.

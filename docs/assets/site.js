@@ -16,9 +16,9 @@
   all('input[name=look]').forEach(r => r.addEventListener('change', () => { covers.forEach(c => { c.src = `assets/img/three-${r.value}.webp`; }); say(r.value); }));
   say((all('input[name=look]').find(r => r.checked) || { value: 'blur' }).value);
 
-  // The light comes after the page, so nothing waits for it
-  let light;
-  import('./grain.js').then(m => m.grain(document.querySelector('.grain'))).then(f => { light = f; }).catch(() => {});
+  // The grid comes after the page, so nothing waits for it
+  let redraw;
+  import('./grid.js').then(m => { redraw = m.grid(document.querySelector('.grid')); }).catch(() => {});
 
   // A theme starts as a circle at the block you press, as in the app
   const root = document.documentElement, app = document.querySelector('[data-app]');
@@ -26,7 +26,7 @@
     const pic = new Image(); pic.src = `assets/img/home-${r.value}.webp`; await pic.decode().catch(() => {});
     if (!r.checked) return;
     const paint = () => {
-      root.dataset.brand = r.value; app.src = pic.src; light?.();
+      root.dataset.brand = r.value; app.src = pic.src; redraw?.();
       document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--night').trim();
     };
     if (calm.matches || !document.startViewTransition) return paint();
