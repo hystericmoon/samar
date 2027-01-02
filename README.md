@@ -15,7 +15,7 @@ Everything stays on your phone.
 
 <br>
 
-<img src="docs/readme/screens.png" alt="samar screens: Home, Edit photo, Add missed face, Export, and Home in dark mode">
+<img src="docs/readme/screens.png" alt="samar screens in dark mode: Home, the editor with four faces hidden, Export with before and after, and Settings with ten colour themes; then the editor in light mode">
 
 <br>
 
