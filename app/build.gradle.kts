@@ -66,4 +66,5 @@ dependencies {
     // Bundled model: works offline, no download from Google Play services.
     implementation(libs.mlkit.face.detection)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    testImplementation(libs.junit)
 }

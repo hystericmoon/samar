@@ -94,7 +94,7 @@ The chosen preset sets the effect for the next photo, batch or shared image. A p
 - The picker takes up to 20 photos; with one photo it opens the normal editor. Sharing several images to samar opens the first 20 as a batch.
 - The title is "Batch · 5 photos", the second line says how many faces are blurred on the current photo, and a strip of thumbnails switches between photos. Each has a dot: lime, or butter when nothing on it is blurred.
 - "Apply to all" at the end of the strip copies the effect, strength and fill colour to the other photos. Faces stay as they are on each photo.
-- The button says "Export 5 photos". A photo that was never opened gets its faces found when saving, and follows Auto / Manual.
+- The button says "Export 5 photos". A photo that was never opened gets its faces found when you save or share, and follows Auto / Manual and the current effect, strength and fill colour.
 
 ### 3. Add missed face
 
@@ -117,14 +117,20 @@ The chosen preset sets the effect for the next photo, batch or shared image. A p
   - If the current edits were never saved or shared, Done first asks: "Leave without saving? Your edits to this photo will be lost." (Keep editing / Leave).
 - Result preview with a Before / After bar to drag (or tap). "Drag bar to compare", and "Original res" or "2048 px max". No zoom here.
   - TalkBack: one adjustable control, "Before and after comparison", with "50% before, 50% after". Arrow keys move it 5% at a time.
-- Warnings, only when needed: "Location and camera info are kept. Turn stripping on before posting publicly." or, for a single photo, "1 face is still visible. Go back if you want to hide everyone."
+- Warnings, only when needed: "Location and camera info are kept. Turn stripping on before posting publicly." or, for a single photo, "1 face is still visible. Go back if you want to hide everyone." A batch says "2 photos have visible faces. You can hide them before you save." It counts only photos whose faces are already known.
 - One card: a summary ("2 hidden · Blur 70%", "Solid full", "No exif" or "Exif kept") and two switches:
   - "Remove location & camera info" (on by default). Strips GPS and EXIF from the saved copy.
   - "Keep original resolution" (on by default).
   - The switches stay as set while the app is open.
-- Buttons: "Share" (outlined) and "Save photo" (main; "Save all 5" for a batch, with "Saving 2/5" while it works). After saving it says "Saved", and a toast "Saved to Pictures/samar" offers "Done".
-- A failure shows "Couldn't export this photo. Try again."
-- Saved photos go to Pictures/samar as JPEG (quality 92). Android 8 and 9 ask for storage permission the first time. Newer versions need none.
+- Buttons: "Share" (outlined) and "Save photo" (main). After saving it says "Saved", and a toast "Saved to Pictures/samar" offers "Done".
+- A batch has "Share all 5" and "Save all 5". With large text they sit under each other.
+  - First samar checks every photo for visible faces. The pressed button says "Checking 2/5" and both buttons are off.
+  - If any face is visible, a dialog asks: "3 photos have visible faces", "7 faces are not hidden. Hide them all, or go on and leave them visible." The buttons are "Hide all faces" and "Save anyway" (or "Share anyway"). Tapping outside or Back cancels. samar asks again every time.
+  - "Hide all faces" hides every face and added area in every photo, then saves or shares.
+  - Then it says "Saving 2/5" or "Preparing 2/5". Share sends every photo, each with its own edits and the Export switches.
+  - Closing Export or changing photo cancels the check, the question and a share that is being prepared. A save that has started goes on.
+- A failure shows "Couldn't export this photo. Try again." A batch stops at the first failure and says "Saved 2 of 5. Then one photo could not be exported.", "No photos were saved. One photo could not be exported." or "Nothing was shared. One photo could not be exported."
+- Saved photos go to Pictures/samar as JPEG (quality 92), named samar_ plus the date, the time to the millisecond and a number, so no two names are the same. Android 8 and 9 ask for storage permission the first time. Newer versions need none.
 - Share passes a private temporary copy to the share sheet. Nothing goes over the network. Old temporary copies (over an hour) are removed at the next export.
 - "Keep original resolution" on: up to 8192px long edge. Off: 2048px. If memory runs out, half of that.
 - Android's JPEG encoder writes no metadata, so stripping is automatic. With the switch off, date, camera and location tags are copied back when the original gives them (the photo picker usually hides location from apps).

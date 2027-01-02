@@ -21,11 +21,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -39,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -357,10 +360,15 @@ fun HahoDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
     danger: Boolean = false,
+    /** Back and taps outside. Pass it when the dismiss button does more than close. */
+    onOutside: () -> Unit = onDismiss,
+    /** Full-width buttons under each other, main one first, for long labels. */
+    stacked: Boolean = false,
+    titleIsHeading: Boolean = false,
 ) {
     val c = Samar.colors
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = onOutside,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Box(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -370,12 +378,27 @@ fun HahoDialog(
                     .clip(SamarShapes.panel)
                     .background(c.surface, SamarShapes.panel)
                     .border(1.dp, c.line, SamarShapes.panel)
+                    .then(if (stacked) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(title, style = Samar.type.title2, color = c.ink)
+                Text(
+                    title,
+                    style = Samar.type.title2,
+                    color = c.ink,
+                    modifier = if (titleIsHeading) Modifier.semantics { heading() } else Modifier,
+                )
                 Text(body, style = Samar.type.ui, color = c.inkMuted)
-                Row(
+                val confirmKind = if (danger) HahoButtonKind.Danger else HahoButtonKind.Primary
+                if (stacked) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        HahoButton(confirmLabel, onConfirm, Modifier.fillMaxWidth(), kind = confirmKind)
+                        HahoButton(dismissLabel, onDismiss, Modifier.fillMaxWidth(), kind = HahoButtonKind.Outline)
+                    }
+                } else Row(
                     Modifier.fillMaxWidth().padding(top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -388,7 +411,7 @@ fun HahoDialog(
                     HahoButton(
                         text = confirmLabel,
                         onClick = onConfirm,
-                        kind = if (danger) HahoButtonKind.Danger else HahoButtonKind.Primary,
+                        kind = confirmKind,
                         modifier = Modifier.weight(1f),
                     )
                 }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -41,7 +44,12 @@ import androidx.core.content.ContextCompat
 import app.samar.editor.EditorViewModel
 import app.samar.editor.ExportStatus
 import app.samar.effects.Effect
+import app.samar.export.BatchAction
 import app.samar.export.Exporter
+import app.samar.export.anywayLabel
+import app.samar.export.batchBanner
+import app.samar.export.questionBody
+import app.samar.export.questionTitle
 import app.samar.ui.components.CompareSlider
 import app.samar.ui.components.HahoButton
 import app.samar.ui.components.HahoButtonKind
@@ -66,7 +74,10 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
     val c = Samar.colors
     val context = LocalContext.current
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
-    fun done() = if (vm.exportedSinceEdit) onDone() else confirmLeave = true
+    fun done() {
+        vm.cancelBatchPending() // nothing may be saved or shared behind the question
+        if (vm.exportedSinceEdit) onDone() else confirmLeave = true
+    }
     val options = vm.exportOptions
     val status = vm.exportStatus
 
@@ -87,6 +98,19 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, null))
+    }
+    LaunchedEffect(vm.batchShare) {
+        val uris = vm.batchShare ?: return@LaunchedEffect
+        val clip = ClipData.newRawUri(null, uris.first())
+        uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "image/jpeg"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            clipData = clip
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(send, null))
+        vm.batchShareOpened()
     }
 
     Box(Modifier.fillMaxSize().background(c.ground)) {
@@ -136,7 +160,10 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                 val visibleFaces = vm.faces.count { !it.blurred }
                 if (!options.removeMetadata) {
                     HahoCheckBanner("Location and camera info are kept. Turn stripping on before posting publicly.")
-                } else if (visibleFaces > 0 && !vm.isBatch) {
+                } else if (vm.isBatch) {
+                    val known = vm.batchVisible
+                    if (known.photos > 0) HahoCheckBanner(batchBanner(known))
+                } else if (visibleFaces > 0) {
                     val word = if (visibleFaces == 1) "1 face is" else "$visibleFaces faces are"
                     HahoCheckBanner("$word still visible. Go back if you want to hide everyone.")
                 }
@@ -191,41 +218,76 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                 }
 
                 if (status == ExportStatus.Failed) {
-                    HahoCheckBanner("Couldn't export this photo. Try again.")
+                    val batchFailure = if (vm.isBatch) vm.batchFailure else null
+                    HahoCheckBanner(batchFailure ?: "Couldn't export this photo. Try again.")
                 }
             }
 
             HorizontalDivider(color = c.line)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(c.ground)
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            val progress = vm.batchProgress?.takeIf { vm.isBatch }
+            val count = progress?.let { "${it.first}/${it.second}" }
+            val checking = status == ExportStatus.Checking
+            val shareLabel = when {
+                checking && vm.batchAction == BatchAction.Share -> "Checking $count"
+                status == ExportStatus.PreparingShare -> if (count != null) "Preparing $count" else "Preparing…"
+                vm.isBatch -> "Share all ${vm.batchUris.size}"
+                else -> "Share"
+            }
+            val checkingSave = checking && vm.batchAction == BatchAction.Save
+            val saveLabel = when {
+                checkingSave -> "Checking $count"
+                status == ExportStatus.Saving && count != null -> "Saving $count"
+                status == ExportStatus.Saving -> "Saving…"
+                status == ExportStatus.Saved -> "Saved"
+                vm.isBatch -> "Save all ${vm.batchUris.size}"
+                else -> "Save photo"
+            }
+            // In a batch TalkBack hears one steady name while busy, not every step.
+            fun steady(busy: Boolean, name: String) =
+                if (busy && vm.isBatch) Modifier.semantics { contentDescription = name } else Modifier
+            val shareButton: @Composable (Modifier) -> Unit = { m ->
                 HahoButton(
-                    text = if (status == ExportStatus.PreparingShare) "Preparing…" else "Share",
+                    text = shareLabel,
                     onClick = { if (!status.isWorking) share() },
                     kind = HahoButtonKind.Outline,
-                    modifier = Modifier.weight(0.75f),
+                    modifier = m.then(
+                        steady(
+                            status == ExportStatus.PreparingShare || (checking && vm.batchAction == BatchAction.Share),
+                            "Preparing to share",
+                        ),
+                    ),
                     enabled = !status.isWorking,
                 )
-                val progress = vm.batchSaveProgress
-                val saveLabel = when {
-                    status == ExportStatus.Saving && progress != null -> "Saving ${progress.first}/${progress.second}"
-                    status == ExportStatus.Saving -> "Saving…"
-                    status == ExportStatus.Saved -> "Saved"
-                    vm.isBatch -> "Save all ${vm.batchUris.size}"
-                    else -> "Save photo"
-                }
+            }
+            val saveButton: @Composable (Modifier) -> Unit = { m ->
                 HahoButton(
                     text = saveLabel,
                     onClick = { if (!status.isWorking) save() },
-                    icon = if (status == ExportStatus.Saved) SamarIcons.Check else SamarIcons.Download,
-                    modifier = Modifier.weight(1.25f),
+                    icon = when {
+                        status == ExportStatus.Saved -> SamarIcons.Check
+                        checkingSave -> null // room for the count
+                        else -> SamarIcons.Download
+                    },
+                    modifier = m.then(steady(status == ExportStatus.Saving || checkingSave, "Saving photos")),
                     enabled = !status.isWorking,
                 )
+            }
+            val dock = Modifier
+                .fillMaxWidth()
+                .background(c.ground)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+            // The longer batch labels do not fit side by side with large text.
+            if (vm.isBatch && LocalDensity.current.fontScale > 1.15f) {
+                Column(dock, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    saveButton(Modifier.fillMaxWidth())
+                    shareButton(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(dock, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    shareButton(Modifier.weight(if (vm.isBatch) 1f else 0.75f))
+                    saveButton(Modifier.weight(if (vm.isBatch) 1f else 1.25f))
+                }
             }
         }
 
@@ -234,7 +296,11 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                 Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = 16.dp, end = 16.dp, bottom = 78.dp),
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = if (vm.isBatch && LocalDensity.current.fontScale > 1.15f) 138.dp else 78.dp,
+                    ),
             ) {
                 HahoToast(
                     message = if (vm.isBatch) "Saved ${vm.batchUris.size} to Pictures/${Exporter.ALBUM}"
@@ -244,6 +310,20 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                 )
             }
         }
+    }
+
+    vm.batchQuestion?.let { question ->
+        HahoDialog(
+            title = questionTitle(question.count),
+            body = questionBody(question.count),
+            dismissLabel = anywayLabel(question.action),
+            confirmLabel = "Hide all faces",
+            onDismiss = vm::continueAnyway,
+            onConfirm = vm::hideAllAndContinue,
+            onOutside = vm::cancelBatchPending,
+            stacked = true,
+            titleIsHeading = true,
+        )
     }
 
     if (confirmLeave) {
