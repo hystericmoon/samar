@@ -9,13 +9,14 @@
     <color name="haho_panel">#24154F</color>
     <color name="haho_deep">#4A3591</color>
     <color name="haho_wire">#7D6BC0</color>
+    <color name="haho_night_muted">#D3CFE6</color>
     <color name="haho_ground">#DFE0E4</color>
     <color name="haho_surface">#F6F6F8</color>
     <color name="haho_surface_raised">#FFFFFF</color>
     <color name="haho_surface_quiet">#EBECF0</color>
     <color name="haho_surface_sunk">#D1D3DA</color>
     <color name="haho_line">#CDCFD8</color>
-    <color name="haho_line_control">#7563B8</color>
+    <color name="haho_line_control">#9184C9</color>
     <color name="haho_ink">#170C3B</color>
     <color name="haho_ink_muted">#41376A</color>
     <color name="haho_action">#170C3B</color>
