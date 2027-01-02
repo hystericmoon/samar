@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import app.samar.data.SAMAR_THEME
 import app.samar.data.SamarPresets
 import app.samar.data.SelectionMode
 import app.samar.data.ThemeMode
@@ -166,7 +167,7 @@ class SamarThemePickerTest {
 
         val pref = ThemePreference(ctx)
         assertEquals(ThemeMode.System, pref.load())
-        assertEquals(HahoThemeId.Studio, pref.loadTheme())
+        assertEquals(SAMAR_THEME, pref.loadTheme())
 
         // Save and reload every theme.
         HahoThemeId.entries.forEach { id ->
@@ -175,24 +176,35 @@ class SamarThemePickerTest {
             assertEquals(id, pref.loadTheme())
         }
 
-        // Unknown saved id falls back to Studio.
+        // Unknown saved id falls back to samar's own.
         prefs.edit().putString("colours", "unknown_future_theme").commit()
-        assertEquals(HahoThemeId.Studio, pref.loadTheme())
+        assertEquals(SAMAR_THEME, pref.loadTheme())
 
         // Simulating update from v2.3: only "theme" key exists, no "colours" key.
         prefs.edit().clear().putString("theme", "Dark").commit()
         assertEquals(ThemeMode.Dark, pref.load())
-        assertEquals(HahoThemeId.Studio, pref.loadTheme())
+        assertEquals(SAMAR_THEME, pref.loadTheme())
 
         prefs.edit().putString("theme", "Light").commit()
         assertEquals(ThemeMode.Light, pref.load())
-        assertEquals(HahoThemeId.Studio, pref.loadTheme())
+        assertEquals(SAMAR_THEME, pref.loadTheme())
+    }
+
+    @Test
+    fun noSavedThemeGivesCobaltAndSavedStudioStaysStudio() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        assertEquals(HahoThemeId.Cobalt, ThemePreference(ctx).loadTheme())
+
+        prefs.edit().putString("colours", "studio").commit()
+        assertEquals(HahoThemeId.Studio, ThemePreference(ctx).loadTheme())
     }
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun settingsTalkBackArrowKeysAndOwnLabelStaysOnStudio() {
-        var theme by mutableStateOf(HahoThemeId.Studio)
+    fun settingsTalkBackArrowKeysAndOwnLabelStaysOnCobalt() {
+        var theme by mutableStateOf(SAMAR_THEME)
         var mode by mutableStateOf(ThemeMode.Light)
         var inputModeManager: androidx.compose.ui.input.InputModeManager? = null
         rule.setContent {
@@ -214,20 +226,20 @@ class SamarThemePickerTest {
 
         val group = rule.onNodeWithContentDescription("Colours")
         assertEquals(10, group.fetchSemanticsNode().config[SemanticsProperties.CollectionInfo].rowCount)
-        rule.onNodeWithContentDescription("Studio, samar's own").assert(hasRole(Role.RadioButton)).assertIsSelected()
+        rule.onNodeWithContentDescription("Cobalt, samar's own").assert(hasRole(Role.RadioButton)).assertIsSelected()
 
-        // Arrow down moves Studio -> Mono.
-        rule.onNodeWithTag("haho_theme_option_studio").performSemanticsAction(SemanticsActions.RequestFocus)
+        // Arrow down moves Cobalt -> Studio, the first in the grid.
+        rule.onNodeWithTag("haho_theme_option_cobalt").performSemanticsAction(SemanticsActions.RequestFocus)
         rule.waitForIdle()
-        rule.onNodeWithTag("haho_theme_option_studio").performKeyInput { pressKey(Key.DirectionDown) }
+        rule.onNodeWithTag("haho_theme_option_cobalt").performKeyInput { pressKey(Key.DirectionDown) }
         rule.waitForIdle()
-        assertEquals(HahoThemeId.Mono, theme)
+        assertEquals(HahoThemeId.Studio, theme)
 
-        // Selecting Berry keeps "samar's own" on Studio.
+        // Selecting Berry keeps "samar's own" on Cobalt.
         rule.onNodeWithTag("haho_theme_option_berry").performClick()
         rule.waitForIdle()
         assertEquals(HahoThemeId.Berry, theme)
-        rule.onNodeWithContentDescription("Studio, samar's own").assertIsNotSelected()
+        rule.onNodeWithContentDescription("Cobalt, samar's own").assertIsNotSelected()
         rule.onNodeWithContentDescription("Berry").assertIsSelected()
     }
 

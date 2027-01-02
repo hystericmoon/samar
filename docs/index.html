@@ -1,284 +1,126 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-brand="cobalt">
 <head>
 <meta charset="utf-8">
+<title>samar: hide faces before you share</title>
+<meta name="description" content="samar is a free Android app that finds the faces in your photos and hides them, right on your phone. No account, no upload, no tracking.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>samar: blur faces before you share</title>
-<meta name="description" content="samar is a free Android app that finds faces in your photos and blurs them, entirely on your phone. No accounts, no uploads, no tracking.">
-<meta name="theme-color" content="#1F06AC">
+<meta name="theme-color" content="#0c1160">
 <link rel="canonical" href="https://samar.hahostudio.id/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/bricolage_bold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="assets/fonts/instrument_sans_medium.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/mona-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/three-blur.webp" as="image">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Samar">
-<meta property="og:title" content="samar: blur faces before you share">
-<meta property="og:description" content="Free Android app. Finds faces and blurs them, fully on your phone. No accounts, no uploads, no tracking.">
+<meta property="og:site_name" content="samar">
+<meta property="og:title" content="samar: hide faces before you share">
+<meta property="og:description" content="samar is a free Android app that finds the faces in your photos and hides them, right on your phone. No account, no upload, no tracking.">
 <meta property="og:url" content="https://samar.hahostudio.id/">
-<meta property="og:image" content="https://samar.hahostudio.id/assets/cover.png">
+<meta property="og:image" content="https://samar.hahostudio.id/assets/cover-cobalt.png">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
-<meta property="og:image:alt" content="samar: blur faces before you share. Everything stays on your phone.">
+<meta property="og:image:alt" content="Hide faces before you share. Three friends in a street, two with a blurred face.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="samar: blur faces before you share">
-<meta name="twitter:description" content="Free Android app. Finds faces and blurs them, fully on your phone. No accounts, no uploads, no tracking.">
-<meta name="twitter:image" content="https://samar.hahostudio.id/assets/cover.png">
-<meta name="twitter:image:alt" content="samar: blur faces before you share. Everything stays on your phone.">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "Samar",
-  "url": "https://samar.hahostudio.id/",
-  "description": "samar is a free Android app that finds faces in your photos and blurs them, entirely on your phone. No accounts, no uploads, no tracking."
-}
-</script>
-<style>
-@font-face{font-family:"Bricolage Grotesque";font-weight:600;src:url(assets/fonts/bricolage_semibold.ttf) format("truetype");font-display:swap}
-@font-face{font-family:"Bricolage Grotesque";font-weight:700;src:url(assets/fonts/bricolage_bold.ttf) format("truetype");font-display:swap}
-@font-face{font-family:"Bricolage Grotesque";font-weight:800;src:url(assets/fonts/bricolage_extrabold.ttf) format("truetype");font-display:swap}
-@font-face{font-family:"Instrument Sans";font-weight:500;src:url(assets/fonts/instrument_sans_medium.ttf) format("truetype");font-display:swap}
-@font-face{font-family:"Instrument Sans";font-weight:600;src:url(assets/fonts/instrument_sans_semibold.ttf) format("truetype");font-display:swap}
-@font-face{font-family:"Instrument Sans";font-weight:700;src:url(assets/fonts/instrument_sans_bold.ttf) format("truetype");font-display:swap}
-
-:root{
-  --navy:#1F06AC;--royal:#0F42C0;--corn:#5882E8;--neon:#E3EF4F;
-  --bg1:#F4F6FD;--bg2:#E9EDF9;--surface:rgba(255,255,255,.72);--edge:rgba(31,6,172,.14);
-  --text:#15141C;--muted:#55536A;--accent:#1F06AC;--on-accent:#fff;--emph:#1F06AC;--tint:#E4E1F7;
-  --glow:rgba(88,130,232,.35);
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --bg1:#0E1240;--bg2:#090B2A;--surface:rgba(255,255,255,.06);--edge:rgba(255,255,255,.14);
-  --text:#F3F2F8;--muted:#B4B1CB;--accent:#5882E8;--on-accent:#0B0A24;--emph:#E3EF4F;--tint:#1E2550;
-  --glow:rgba(88,130,232,.28);
-}}
-:root[data-theme=dark]{
-  --bg1:#0E1240;--bg2:#090B2A;--surface:rgba(255,255,255,.06);--edge:rgba(255,255,255,.14);
-  --text:#F3F2F8;--muted:#B4B1CB;--accent:#5882E8;--on-accent:#0B0A24;--emph:#E3EF4F;--tint:#1E2550;
-  --glow:rgba(88,130,232,.28);
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;background:var(--bg2)}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-body{margin:0;font:500 17px/1.55 "Instrument Sans",system-ui,sans-serif;color:var(--text);
-  background:radial-gradient(900px 600px at 0% -5%,var(--glow),transparent 70%),linear-gradient(var(--bg1),var(--bg2));
-  background-color:var(--bg2);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.025em;line-height:1.05;margin:0}
-a{color:inherit}
-:focus-visible{outline:3px solid var(--emph);outline-offset:3px;border-radius:8px}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-.skip{position:absolute;left:-999px;top:8px;background:var(--accent);color:var(--on-accent);padding:10px 16px;border-radius:99px;z-index:9}
-.skip:focus{left:8px}
-
-/* header */
-header{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
-.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font:800 24px "Bricolage Grotesque";letter-spacing:-.03em}
-.logo img{width:36px;height:36px;border-radius:11px}
-nav{display:flex;gap:6px;align-items:center}
-nav a{text-decoration:none;font-weight:600;font-size:15px;padding:12px 14px;border-radius:99px;color:var(--muted)}
-nav a:hover{color:var(--text);background:var(--surface)}
-@media (max-width:640px){nav a.hide-s{display:none}}
-
-/* buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border-radius:99px;
-  font:700 17px "Instrument Sans";text-decoration:none;transition:transform .15s,box-shadow .15s}
-.btn:active{transform:scale(.965)}
-.btn.primary{color:#fff;background:linear-gradient(135deg,#5882E8,#1F06AC);
-  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(255,255,255,.12),0 10px 30px rgba(31,6,172,.35)}
-.btn.ghost{background:var(--surface);border:1px solid var(--edge);backdrop-filter:blur(10px)}
-.btn:hover{box-shadow:0 12px 34px rgba(31,6,172,.45)}
-
-/* hero */
-.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding:40px 0 70px}
-.eyebrow{display:inline-block;font:600 14px "Instrument Sans";padding:6px 14px;border-radius:99px;background:var(--surface);border:1px solid var(--edge);color:var(--muted);margin-bottom:22px}
-.eyebrow b{color:var(--emph)}
-h1{font-size:clamp(44px,7vw,80px);font-weight:800}
-h1 span{color:var(--accent)}
-.lead{font-size:clamp(18px,2.2vw,22px);color:var(--muted);margin:22px 0 32px;max-width:30em}
-.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.fine{font-size:14px;color:var(--muted);margin-top:16px}
-.phones{position:relative;height:600px}
-.phones img{position:absolute;height:auto;width:min(40%,240px);filter:drop-shadow(0 24px 30px rgba(8,6,60,.45)) drop-shadow(0 0 1px rgba(255,255,255,.35))}
-.phones .p1{left:0;top:60px;transform:rotate(-4deg)}
-.phones .p2{left:30%;top:0;z-index:2}
-.phones .p3{left:60%;top:80px;transform:rotate(4deg)}
-@media (max-width:860px){
-  .hero{grid-template-columns:1fr;padding-bottom:40px}
-  .phones{height:440px;overflow:hidden}
-  .phones img{width:min(34%,190px)}
-}
-
-/* sections */
-section{padding:56px 0}
-.kicker{font:700 13px "Instrument Sans";letter-spacing:.12em;text-transform:uppercase;color:var(--emph);margin-bottom:12px}
-h2{font-size:clamp(32px,4.5vw,52px);font-weight:800;max-width:16em}
-.sub{color:var(--muted);max-width:36em;margin:16px 0 0}
-.card{background:var(--surface);border:1px solid var(--edge);border-radius:28px;backdrop-filter:blur(12px)}
-
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
-.grid .card{padding:26px}
-.grid h3{font-size:22px;margin:14px 0 8px;letter-spacing:-.02em}
-.grid p{margin:0;color:var(--muted);font-size:16px}
-.ico{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:var(--tint);font-size:24px}
-@media (max-width:860px){.grid{grid-template-columns:1fr}}
-
-.effects{margin-top:34px;padding:14px;overflow:hidden}
-.effects img{display:block;width:100%;height:auto;border-radius:18px}
-.note{margin-top:14px;font-size:15px;color:var(--muted)}
-
-.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px;padding:0;list-style:none}
-.steps li{counter-increment:s;padding:26px}
-.steps li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--neon);color:#1F06AC;font:800 20px "Bricolage Grotesque";margin-bottom:14px}
-.steps h3{font-size:22px;margin-bottom:6px}
-.steps p{margin:0;color:var(--muted);font-size:16px}
-@media (max-width:860px){.steps{grid-template-columns:1fr}}
-
-.video{margin-top:34px;padding:12px}
-.video video{display:block;width:100%;border-radius:20px;background:#090B2A;max-height:640px}
-
-.privacy{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:36px}
-.privacy .card{padding:28px}
-.privacy h3{font-size:24px;margin-bottom:12px}
-.privacy ul{margin:0;padding-left:1.1em;color:var(--muted)}
-.privacy li{margin:8px 0}
-.privacy li::marker{color:var(--emph)}
-@media (max-width:860px){.privacy{grid-template-columns:1fr}}
-
-.install{padding:36px;margin-top:36px;display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center}
-.install ol{margin:18px 0 0;padding-left:1.2em;color:var(--muted)}
-.install li{margin:8px 0}
-.install li b{color:var(--text)}
-.install .side{text-align:center}
-.install .side img{width:96px;border-radius:26px;box-shadow:0 14px 34px rgba(31,6,172,.4)}
-.install .side p{color:var(--muted);font-size:15px}
-@media (max-width:860px){.install{grid-template-columns:1fr;padding:26px}}
-
-footer{padding:40px 0 60px;color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;border-top:1px solid var(--edge);margin-top:30px}
-footer a{padding:10px 0;display:inline-block}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"samar","url":"https://samar.hahostudio.id/","description":"samar is a free Android app that finds the faces in your photos and hides them, right on your phone. No account, no upload, no tracking."}</script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/themes.css">
+<link rel="stylesheet" href="assets/bundle.css">
+<link rel="stylesheet" href="assets/site.css">
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<div class="wrap">
-  <header>
-    <a class="logo" href="./" aria-label="samar home"><img src="assets/icon.svg" alt="">samar</a>
-    <nav aria-label="Main">
-      <a class="hide-s" href="#how">How it works</a>
-      <a class="hide-s" href="#privacy">Privacy</a>
-      <a href="https://github.com/hystericmoon/samar">GitHub</a>
-    </nav>
-  </header>
+<body class="haho-page">
+<a class="haho-skip" href="#main">Skip to the page</a>
+<header class="haho-bar top" data-theme="dark">
+  <a class="haho-bar__home home" href="#main" aria-label="samar, home"><svg viewBox="0 0 96 96" aria-hidden="true"><path d="M5,48A43,43 0 0 1 62.924,7.673A3.7,3.7 0 0 1 61.64,14.843L46.443,14.843A2.443,2.443 0 0 0 46.443,19.729L78.671,19.729A3.7,3.7 0 0 1 78.671,27.129L35.443,27.129A2.443,2.443 0 0 0 35.443,32.014L85.33,32.014A3.7,3.7 0 0 1 85.33,39.414L38.443,39.414A2.443,2.443 0 0 0 38.443,44.3L87.3,44.3A3.7,3.7 0 0 1 91,48A43,43 0 0 1 33.076,88.327A3.7,3.7 0 0 1 34.36,81.157L49.557,81.157A2.443,2.443 0 0 0 49.557,76.271L17.329,76.271A3.7,3.7 0 0 1 17.329,68.871L60.557,68.871A2.443,2.443 0 0 0 60.557,63.986L10.67,63.986A3.7,3.7 0 0 1 10.67,56.586L57.557,56.586A2.443,2.443 0 0 0 57.557,51.7L8.7,51.7A3.7,3.7 0 0 1 5,48Z"/></svg>samar</a>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#colours">Colours</a><a href="https://github.com/hystericmoon/samar">GitHub</a></nav>
+  <a class="haho-btn" data-size="compact" data-kind="quiet" href="#get">Get samar</a>
+</header>
 
-  <main id="main">
-    <div class="hero">
-      <div>
-        <span class="eyebrow"><b>Free</b> · Android 8.0+ · open source</span>
-        <h1>Blur faces <span>before you share.</span></h1>
-        <p class="lead">Everything stays on your phone. samar finds the faces in a photo, hides them and saves a clean copy. No accounts, no uploads, no tracking.</p>
-        <div class="cta">
-          <a class="btn primary" href="https://github.com/hystericmoon/samar/releases/latest">Download for Android</a>
-          <a class="btn ghost" href="#how">See how it works</a>
-        </div>
-        <p class="fine"><i>samar</i> (Indonesian): faint, indistinct, hard to make out.</p>
+<main id="main">
+  <section class="hero" data-theme="dark">
+    <div class="grain" aria-hidden="true"></div>
+    <div class="haho-wrap">
+      <div class="say">
+        <h1>Hide faces before you share.</h1>
+        <p class="lead">samar finds the faces in your photo and hides them, right on your phone. The photo never goes online.</p>
+        <a class="haho-btn" data-play href="https://github.com/hystericmoon/samar/releases/latest">Download for Android<span class="haho-btn__arrow"><svg class="haho-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <p class="small">Free, without an account. For Android 8 and newer.</p>
       </div>
-      <div class="phones" role="img" aria-label="Three samar screens: Home, the editor with faces blurred, and Export">
-        <img class="p1" src="assets/screens/home.webp" alt="" width="692" height="1500" fetchpriority="high" decoding="async">
-        <img class="p2" src="assets/screens/editor.webp" alt="" width="692" height="1500" decoding="async">
-        <img class="p3" src="assets/screens/export.webp" alt="" width="692" height="1500" decoding="async">
+      <div class="try" data-theme="dark">
+        <div class="photo"><div class="in">
+          <img src="assets/img/three-none.webp" width="1440" height="960" alt="Three friends laughing in a green street">
+          <img data-look style="--l:17.6%;--t:25.5%;--w:14.5%;--h:24%" src="assets/img/three-blur.webp" alt=""><img data-look style="--l:43.1%;--t:27.6%;--w:14%;--h:24.8%" src="assets/img/three-blur.webp" alt=""><img data-look style="--l:69.5%;--t:25.1%;--w:14.2%;--h:25%" src="assets/img/three-blur.webp" alt="">
+          <button class="face" type="button" aria-pressed="true" aria-label="Hide the face on the left" style="--l:17.6%;--t:25.5%;--w:14.5%;--h:24%"><i></i><span><svg class="haho-icon c" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.8 17.3 19 7.5"/></svg><svg class="haho-icon p" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button><button class="face" type="button" aria-pressed="true" aria-label="Hide the face on the middle" style="--l:43.1%;--t:27.6%;--w:14%;--h:24.8%"><i></i><span><svg class="haho-icon c" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.8 17.3 19 7.5"/></svg><svg class="haho-icon p" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button><button class="face" type="button" aria-pressed="true" aria-label="Hide the face on the right" style="--l:69.5%;--t:25.1%;--w:14.2%;--h:25%"><i></i><span><svg class="haho-icon c" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.8 17.3 19 7.5"/></svg><svg class="haho-icon p" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
+        </div></div>
+        <div class="tray">
+          <p class="tell"><b aria-live="polite" data-count>3 faces hidden</b><span class="small">Try it: press a face</span></p>
+          <fieldset><legend class="haho-hide">How to hide a face</legend><div class="looks">
+            <label class="look"><input type="radio" name="look" autocomplete="off" value="blur" checked><i style="background-image:url(assets/img/three-blur.webp)"></i>Blur</label><label class="look"><input type="radio" name="look" autocomplete="off" value="glass"><i style="background-image:url(assets/img/three-glass.webp)"></i>Glass</label><label class="look"><input type="radio" name="look" autocomplete="off" value="smear"><i style="background-image:url(assets/img/three-smear.webp)"></i>Smear</label><label class="look"><input type="radio" name="look" autocomplete="off" value="pixel"><i style="background-image:url(assets/img/three-pixel.webp)"></i>Pixel</label><label class="look"><input type="radio" name="look" autocomplete="off" value="solid"><i style="background-image:url(assets/img/three-solid.webp)"></i>Solid</label>
+          </div></fieldset>
+          <p class="small" aria-live="polite" data-tell></p>
+        </div>
       </div>
     </div>
+  </section>
 
-    <section id="features" aria-labelledby="f-h">
-      <div class="kicker">Why samar</div>
-      <h2 id="f-h">Share the moment, not everyone’s face.</h2>
-      <p class="sub">You took a photo with friends, strangers or kids in it. samar hides the faces without the photo ever leaving your phone.</p>
-      <div class="grid">
-        <div class="card"><div class="ico" aria-hidden="true">🔒</div><h3>Fully on-device</h3><p>Faces are found with Google’s ML Kit model, bundled inside the app. Photos are never uploaded.</p></div>
-        <div class="card"><div class="ico" aria-hidden="true">🧹</div><h3>Clean copies</h3><p>Saved photos have location and camera info (EXIF, GPS) removed by default.</p></div>
-        <div class="card"><div class="ico" aria-hidden="true">✋</div><h3>You stay in control</h3><p>Auto blurs every face it finds; Manual lets you pick. Resize any blur, keep faces visible, or draw over one the detector missed.</p></div>
-      </div>
-    </section>
-
-    <section id="effects" aria-labelledby="e-h">
-      <div class="kicker">Five looks</div>
-      <h2 id="e-h">Pick how it hides.</h2>
-      <p class="sub">Blur, Glass, Smear, Pixel and Solid, with one intensity slider. Every effect except Solid fades softly into hair and skin, so it looks natural rather than cut out.</p>
-      <div class="card effects">
-        <img src="readme/effects.png" alt="The same portrait hidden with Blur, Glass, Smear, Pixel and Solid" width="2240" height="535" loading="lazy">
-      </div>
-      <p class="note">Smear is a stylistic effect. Solid or Pixel hide identity more reliably.</p>
-    </section>
-
-    <section id="how" aria-labelledby="h-h">
-      <div class="kicker">How it works</div>
-      <h2 id="h-h">Three taps from photo to safe to post.</h2>
+  <section class="haho-section" id="how" data-theme="light">
+    <div class="haho-wrap">
+      <h2>Choose, check, share.</h2>
       <ol class="steps">
-        <li class="card"><h3>Choose a photo</h3><p>samar opens it in the editor and finds every face right on your phone.</p></li>
-        <li class="card"><h3>Check and pick a look</h3><p>Tap a face to keep it visible. Choose an effect, drag the slider, compare with the original.</p></li>
-        <li class="card"><h3>Save or share</h3><p>Check Before and After, zoom in on small faces, then save to your gallery or share.</p></li>
+        <li class="step" style="--c:var(--cool-grey)"><h3>Choose a photo</h3><p>Or a batch of up to 20. samar looks for faces at once.</p><img class="phone" src="assets/img/shot-home.webp" width="720" height="1560" alt="Home in samar, with buttons to choose a photo or a batch" loading="lazy"></li>
+        <li class="step" data-theme="dark" style="--c:var(--night)"><h3>Check every face</h3><p>A tick means hidden. Press a face to show it, or draw over one that samar missed.</p><img class="phone" src="assets/img/shot-editor.webp" width="720" height="1560" alt="The editor in samar, with three faces hidden" loading="lazy"></li>
+        <li class="step" style="--c:var(--cool-grey)"><h3>Save or share</h3><p>You get a copy. Your own photo does not change.</p><img class="phone" src="assets/img/shot-export.webp" width="720" height="1560" alt="Export in samar, with the photo before and after" loading="lazy"></li>
       </ol>
-      <div class="card video">
-        <video controls preload="metadata" poster="assets/video-poster.jpg" playsinline aria-label="One-minute samar demo with narration">
-          <source src="video/samar-demo.mp4" type="video/mp4">
-          Your browser can’t play this video. <a href="video/samar-demo.mp4">Download the demo</a>.
-        </video>
-      </div>
-    </section>
+    </div>
+  </section>
 
-    <section id="privacy" aria-labelledby="p-h">
-      <div class="kicker">Privacy</div>
-      <h2 id="p-h">Nothing leaves your phone.</h2>
-      <div class="privacy">
-        <div class="card">
-          <h3>What samar doesn’t do</h3>
-          <ul>
-            <li>No accounts, no analytics, no ads.</li>
-            <li>No photo uploads, ever.</li>
-            <li>ML Kit’s logging route is removed, so it has nowhere to send anything.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h3>The one connection</h3>
-          <ul>
-            <li>Once a day samar asks GitHub’s public API for the latest release. It contains nothing about you or your photos.</li>
-            <li>Updates are verified (same app, newer, same signing key) before Android’s installer opens.</li>
-            <li>You can turn the check off in <i>Settings → Updates</i>.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
+  <section class="haho-section" id="privacy" data-ground="grey" data-theme="light">
+    <div class="haho-wrap facts">
+      <div><h2>Your photo stays on your phone.</h2><a class="haho-btn" data-kind="outline" href="https://github.com/hystericmoon/samar">Read the code</a></div>
+      <dl>
+        <div><dt>Photos</dt><dd>samar works on them in the memory of your phone. There is no upload.</dd></div>
+        <div><dt>Place and camera</dt><dd>Removed from the copy, unless you turn that off.</dd></div>
+        <div><dt>Account and ads</dt><dd>None. Nobody counts what you do.</dd></div>
+        <div><dt>Internet</dt><dd>One thing: once a day samar asks GitHub for a new version. You can turn it off in Settings.</dd></div>
+      </dl>
+    </div>
+  </section>
 
-    <section id="install" aria-labelledby="i-h">
-      <div class="kicker">Install</div>
-      <h2 id="i-h">Get samar.</h2>
-      <div class="card install">
-        <div>
-          <p style="margin:0">samar isn’t on Google Play yet. Install it straight from GitHub:</p>
-          <ol>
-            <li>On your Android phone, open the <a href="https://github.com/hystericmoon/samar/releases/latest"><b>latest release</b></a> and download the <b>.apk</b>.</li>
-            <li>Open the file. If Android asks, allow your browser or Files app to <b>install unknown apps</b>.</li>
-            <li>Tap <b>Install</b>. If Play Protect doesn’t recognise it, choose <b>Install anyway</b>.</li>
-          </ol>
-          <p class="fine">Needs Android 8.0 (Oreo) or newer. Each release lists the APK’s SHA-256 so you can verify the download.</p>
-          <p style="margin:22px 0 0"><a class="btn primary" href="https://github.com/hystericmoon/samar/releases/latest">Download latest release</a></p>
-        </div>
-        <div class="side">
-          <img src="assets/icon.svg" alt="samar app icon" width="96" height="96">
-          <p>Kotlin + Jetpack Compose.<br>Apache 2.0 licensed.</p>
-        </div>
+  <section class="colours" id="colours" data-theme="dark">
+    <div class="haho-wrap">
+      <div class="say">
+        <h2>Ten colours. Pick yours.</h2>
+        <p class="lead">Press one. This page changes too, just like the app.</p>
+        <fieldset style="width:100%"><legend class="haho-hide">Colours</legend><div class="themes">
+          <label class="theme"><input type="radio" name="theme" autocomplete="off" value="cobalt" checked><i data-brand="cobalt" data-theme="dark"><u></u></i><span>Cobalt</span></label><label class="theme"><input type="radio" name="theme" autocomplete="off" value="studio"><i data-brand="studio" data-theme="dark"><u></u></i><span>Studio</span></label><label class="theme"><input type="radio" name="theme" autocomplete="off" value="mono"><i data-brand="mono" data-theme="dark"><u></u></i><span>Mono</span></label><label class="theme"><input type="radio" name="theme" autocomplete="off" value="harbour"><i data-brand="harbour" data-theme="dark"><u></u></i><span>Harbour</span></label><label class="theme"><input type="radio" name="theme" autocomplete="off" value="lagoon"><i data-brand="lagoon" data-theme="dark"><u></u></i><span>Lagoon</span></label><label class="theme"><input type="radio" name="theme" autocomplete="off" value="moss"><i data-brand="moss" data-theme="dark"><u></u></i><span>Moss</span></label><label class="theme"><input type="radio" name="theme" autocomplete="off" value="olive"><i data-brand="olive" data-theme="dark"><u></u></i><span>Olive</span></label><label class="theme"><input type="radio" name="theme" autocomplete="off" value="bark"><i data-brand="bark" data-theme="dark"><u></u></i><span>Bark</span></label><label class="theme"><input type="radio" name="theme" autocomplete="off" value="cherry"><i data-brand="cherry" data-theme="dark"><u></u></i><span>Cherry</span></label><label class="theme"><input type="radio" name="theme" autocomplete="off" value="berry"><i data-brand="berry" data-theme="dark"><u></u></i><span>Berry</span></label>
+        </div></fieldset>
       </div>
-    </section>
-  </main>
+      <img class="phone" data-app src="assets/img/home-cobalt.webp" width="720" height="1560" alt="Home in samar, in the colours you chose">
+    </div>
+  </section>
 
-  <footer>
-    <span>© 2026 Hosni Rachmani · <a href="https://github.com/hystericmoon/samar/blob/main/LICENSE">Apache License 2.0</a></span>
-    <span>
-      <a href="https://github.com/hystericmoon/samar">Source on GitHub</a> ·
-      <a href="https://github.com/hystericmoon/samar/releases">Releases</a> ·
-      <a href="assets/fonts/ofl_bricolage_grotesque.txt">Font licences</a>
-    </span>
-  </footer>
-</div>
+  <section class="haho-section get" id="get" data-ground="lime" data-theme="light">
+    <div class="haho-wrap">
+      <div class="say">
+        <h2>Get samar.</h2>
+        <ol>
+          <li>Download the file on your Android phone. samar is not on Google Play yet.</li>
+          <li>Open it. If Android asks, allow your browser to install apps.</li>
+          <li>Press Install. If Play Protect does not know samar, press Install anyway.</li>
+        </ol>
+        <a class="haho-btn" href="https://github.com/hystericmoon/samar/releases/latest">Download samar 2.4</a>
+      </div>
+      <div class="scan"><div class="qr" role="img" aria-label="QR code for the download page"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h7v1h-7zM8 0h1v1h-1zM13 0h1v1h-1zM16 0h1v1h-1zM19 0h3v1h-3zM23 0h1v1h-1zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM11 1h3v1h-3zM16 1h3v1h-3zM22 1h3v1h-3zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM11 2h1v1h-1zM15 2h1v1h-1zM19 2h1v1h-1zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h3v1h-3zM22 3h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h3v1h-3zM13 4h2v1h-2zM17 4h1v1h-1zM19 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM17 5h1v1h-1zM19 5h4v1h-4zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM8 7h3v1h-3zM12 7h1v1h-1zM17 7h4v1h-4zM0 8h1v1h-1zM2 8h2v1h-2zM5 8h3v1h-3zM9 8h3v1h-3zM14 8h1v1h-1zM16 8h7v1h-7zM24 8h1v1h-1zM26 8h1v1h-1zM29 8h1v1h-1zM31 8h2v1h-2zM0 9h2v1h-2zM3 9h2v1h-2zM9 9h2v1h-2zM16 9h1v1h-1zM19 9h3v1h-3zM23 9h1v1h-1zM26 9h2v1h-2zM29 9h2v1h-2zM32 9h1v1h-1zM0 10h2v1h-2zM6 10h1v1h-1zM9 10h1v1h-1zM11 10h2v1h-2zM14 10h1v1h-1zM16 10h2v1h-2zM20 10h2v1h-2zM23 10h1v1h-1zM26 10h4v1h-4zM31 10h2v1h-2zM1 11h1v1h-1zM3 11h1v1h-1zM8 11h1v1h-1zM10 11h2v1h-2zM13 11h2v1h-2zM19 11h1v1h-1zM25 11h3v1h-3zM29 11h1v1h-1zM32 11h1v1h-1zM0 12h1v1h-1zM3 12h2v1h-2zM6 12h2v1h-2zM11 12h1v1h-1zM18 12h3v1h-3zM23 12h1v1h-1zM25 12h1v1h-1zM28 12h2v1h-2zM0 13h3v1h-3zM5 13h1v1h-1zM9 13h1v1h-1zM12 13h2v1h-2zM16 13h2v1h-2zM19 13h1v1h-1zM21 13h1v1h-1zM24 13h1v1h-1zM27 13h1v1h-1zM29 13h1v1h-1zM31 13h1v1h-1zM0 14h2v1h-2zM4 14h3v1h-3zM8 14h1v1h-1zM10 14h2v1h-2zM13 14h4v1h-4zM18 14h4v1h-4zM24 14h1v1h-1zM26 14h2v1h-2zM29 14h1v1h-1zM5 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h2v1h-2zM24 15h3v1h-3zM28 15h3v1h-3zM3 16h4v1h-4zM8 16h3v1h-3zM12 16h1v1h-1zM15 16h1v1h-1zM18 16h1v1h-1zM20 16h4v1h-4zM25 16h2v1h-2zM28 16h3v1h-3zM0 17h1v1h-1zM2 17h2v1h-2zM8 17h3v1h-3zM14 17h2v1h-2zM17 17h1v1h-1zM20 17h7v1h-7zM28 17h2v1h-2zM32 17h1v1h-1zM0 18h1v1h-1zM3 18h1v1h-1zM5 18h3v1h-3zM10 18h2v1h-2zM13 18h1v1h-1zM15 18h3v1h-3zM20 18h1v1h-1zM22 18h1v1h-1zM24 18h2v1h-2zM27 18h2v1h-2zM30 18h2v1h-2zM0 19h1v1h-1zM3 19h1v1h-1zM5 19h1v1h-1zM7 19h2v1h-2zM10 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM19 19h1v1h-1zM22 19h5v1h-5zM28 19h1v1h-1zM31 19h1v1h-1zM0 20h2v1h-2zM4 20h1v1h-1zM6 20h4v1h-4zM11 20h1v1h-1zM13 20h2v1h-2zM18 20h1v1h-1zM21 20h1v1h-1zM29 20h2v1h-2zM32 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM5 21h1v1h-1zM11 21h1v1h-1zM13 21h1v1h-1zM15 21h1v1h-1zM18 21h4v1h-4zM23 21h1v1h-1zM26 21h2v1h-2zM29 21h1v1h-1zM32 21h1v1h-1zM2 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM10 22h4v1h-4zM16 22h3v1h-3zM20 22h2v1h-2zM23 22h4v1h-4zM28 22h1v1h-1zM31 22h2v1h-2zM1 23h1v1h-1zM4 23h1v1h-1zM11 23h1v1h-1zM16 23h1v1h-1zM18 23h3v1h-3zM24 23h1v1h-1zM26 23h1v1h-1zM28 23h2v1h-2zM0 24h1v1h-1zM4 24h3v1h-3zM10 24h2v1h-2zM15 24h1v1h-1zM17 24h1v1h-1zM22 24h1v1h-1zM24 24h5v1h-5zM31 24h1v1h-1zM8 25h2v1h-2zM14 25h8v1h-8zM24 25h1v1h-1zM28 25h2v1h-2zM0 26h7v1h-7zM8 26h2v1h-2zM13 26h1v1h-1zM19 26h2v1h-2zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h1v1h-1zM31 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM14 27h2v1h-2zM20 27h2v1h-2zM23 27h2v1h-2zM28 27h3v1h-3zM32 27h1v1h-1zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM10 28h1v1h-1zM15 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM21 28h8v1h-8zM30 28h2v1h-2zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h5v1h-5zM14 29h1v1h-1zM18 29h1v1h-1zM20 29h4v1h-4zM27 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h1v1h-1zM10 30h2v1h-2zM13 30h2v1h-2zM17 30h2v1h-2zM20 30h1v1h-1zM22 30h1v1h-1zM26 30h2v1h-2zM29 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM9 31h4v1h-4zM15 31h3v1h-3zM20 31h1v1h-1zM22 31h4v1h-4zM27 31h2v1h-2zM32 31h1v1h-1zM0 32h7v1h-7zM8 32h1v1h-1zM10 32h1v1h-1zM13 32h1v1h-1zM15 32h5v1h-5zM21 32h1v1h-1zM23 32h1v1h-1zM25 32h1v1h-1zM28 32h3v1h-3z"/></svg>
+</div><p>On a computer? Scan this with your phone.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="end" data-theme="dark">
+  <div class="haho-wrap">
+    <svg class="name" viewBox="-28 66 1024 176" role="img" aria-label="samar"><defs><clipPath id="s0"><rect x="-200" y="50" width="1700" height="41"/></clipPath><clipPath id="s1"><rect x="-200" y="96" width="1700" height="21"/></clipPath><clipPath id="s2"><rect x="-200" y="122" width="1700" height="21"/></clipPath><clipPath id="s3"><rect x="-200" y="148" width="1700" height="21"/></clipPath><clipPath id="s4"><rect x="-200" y="174" width="1700" height="21"/></clipPath><clipPath id="s5"><rect x="-200" y="200" width="1700" height="21"/></clipPath><clipPath id="s6"><rect x="-200" y="226" width="1700" height="35"/></clipPath></defs><g style="--x:-16px"><g clip-path="url(#s0)" style="--x:0px"><text x="-14" y="236">samar</text></g></g><g style="--x:20px"><g clip-path="url(#s1)" style="--x:0px"><text x="-14" y="236">samar</text></g></g><g style="--x:-10px"><g clip-path="url(#s2)" style="--x:0px"><text x="-14" y="236">samar</text></g></g><g style="--x:26px"><g clip-path="url(#s3)" style="--x:0px"><text x="-14" y="236">samar</text></g></g><g style="--x:-20px"><g clip-path="url(#s4)" style="--x:0px"><text x="-14" y="236">samar</text></g></g><g style="--x:12px"><g clip-path="url(#s5)" style="--x:0px"><text x="-14" y="236">samar</text></g></g><g style="--x:-14px"><g clip-path="url(#s6)" style="--x:0px"><text x="-14" y="236">samar</text></g></g></svg>
+    <p style="margin-top:24px"><i>samar</i>, Indonesian: faint, hard to make out.</p>
+    <div class="line"><p class="small">© 2026 Hosni Rachmani. Apache License 2.0. The people in the photo are not real. AI made them.</p><nav aria-label="More"><a href="https://github.com/hystericmoon/samar">GitHub</a><a href="https://github.com/hystericmoon/samar/releases">All versions</a><a href="https://hahostudio.id">Haho Studio</a></nav></div>
+  </div>
+</footer>
+<script src="assets/site.js"></script>
 </body>
 </html>

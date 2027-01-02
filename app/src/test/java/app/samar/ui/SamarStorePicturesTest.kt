@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import app.samar.data.SAMAR_THEME
 import app.samar.data.SamarPresets
 import app.samar.data.SelectionMode
 import app.samar.data.ThemeMode
@@ -49,7 +50,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 /** The colour theme of the pictures. Change it here to render them again in another one. */
-private val PICTURE_THEME = HahoThemeId.Studio
+private val PICTURE_THEME = SAMAR_THEME
 
 /**
  * Makes the pictures for the README and the website from the real screens.
