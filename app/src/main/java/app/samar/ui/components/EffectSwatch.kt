@@ -38,8 +38,7 @@ import androidx.compose.ui.unit.dp
 import app.samar.editor.FaceRegion
 import app.samar.effects.Effect
 import app.samar.effects.EffectRenderer
-import app.samar.ui.theme.HahoBrand
-import app.samar.ui.theme.Samar
+import id.hahostudio.compose.Haho
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.min
@@ -64,7 +63,7 @@ fun EffectRow(
         }
     }
 
-    val c = Samar.colors
+    val c = Haho.colors
     val tileShape = RoundedCornerShape(14.dp)
 
     androidx.compose.foundation.layout.Row(
@@ -73,7 +72,7 @@ fun EffectRow(
     ) {
         Effect.entries.forEach { effect ->
             val on = effect == selected
-            val ringColor = if (c.isDark) HahoBrand.Lime else c.ink
+            val ringColor = if (c.isDark) c.lime else c.ink
             Column(
                 Modifier
                     .weight(1f)
@@ -109,7 +108,7 @@ fun EffectRow(
                 }
                 Text(
                     effect.label,
-                    style = Samar.type.caption.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                    style = Haho.type.caption.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
                     color = if (on) c.ink else c.inkMuted,
                     maxLines = 1,
                 )
@@ -120,32 +119,33 @@ fun EffectRow(
 
 @Composable
 private fun SolidTileArt() {
-    Box(Modifier.fillMaxSize().background(HahoBrand.Night), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(24.dp).background(HahoBrand.Lime, androidx.compose.foundation.shape.CircleShape))
+    val c = Haho.colors
+    Box(Modifier.fillMaxSize().background(c.night), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(24.dp).background(c.lime, androidx.compose.foundation.shape.CircleShape))
     }
 }
 
 @Composable
 private fun FallbackTileArt(effect: Effect) {
-    val c = Samar.colors
+    val c = Haho.colors
     Canvas(Modifier.fillMaxSize().background(c.surfaceQuiet)) {
         when (effect) {
             Effect.Gaussian -> {
-                drawCircle(HahoBrand.Wire.copy(alpha = 0.45f), size.minDimension * 0.36f)
-                drawCircle(HahoBrand.Deep.copy(alpha = 0.75f), size.minDimension * 0.2f)
+                drawCircle(c.wire.copy(alpha = 0.45f), size.minDimension * 0.36f)
+                drawCircle(c.deep.copy(alpha = 0.75f), size.minDimension * 0.2f)
             }
             Effect.Glass -> {
-                drawRect(HahoBrand.Deep.copy(alpha = 0.25f), Offset(8f, 8f), Size(size.width - 16f, size.height - 16f))
+                drawRect(c.deep.copy(alpha = 0.25f), Offset(8f, 8f), Size(size.width - 16f, size.height - 16f))
             }
             Effect.Smear -> {
-                drawRect(HahoBrand.Wire, Offset(size.width * 0.15f, size.height * 0.28f), Size(size.width * 0.7f, 6f))
-                drawRect(HahoBrand.Deep, Offset(size.width * 0.2f, size.height * 0.48f), Size(size.width * 0.65f, 6f))
-                drawRect(HahoBrand.Wire, Offset(size.width * 0.1f, size.height * 0.68f), Size(size.width * 0.72f, 6f))
+                drawRect(c.wire, Offset(size.width * 0.15f, size.height * 0.28f), Size(size.width * 0.7f, 6f))
+                drawRect(c.deep, Offset(size.width * 0.2f, size.height * 0.48f), Size(size.width * 0.65f, 6f))
+                drawRect(c.wire, Offset(size.width * 0.1f, size.height * 0.68f), Size(size.width * 0.72f, 6f))
             }
             Effect.Pixelate -> {
                 val cell = size.width / 4f
                 for (r in 0..3) for (col in 0..3) {
-                    val colr = if ((r + col) % 2 == 0) HahoBrand.Deep else HahoBrand.Wire
+                    val colr = if ((r + col) % 2 == 0) c.deep else c.wire
                     drawRect(colr.copy(alpha = if ((r * 3 + col) % 3 == 0) 0.9f else 0.45f), Offset(col * cell, r * cell), Size(cell, cell))
                 }
             }

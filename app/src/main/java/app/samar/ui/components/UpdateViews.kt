@@ -21,10 +21,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.samar.ui.icons.SamarIcons
-import app.samar.ui.theme.Samar
 import app.samar.update.UpdatePreference
 import app.samar.update.UpdateStatus
 import app.samar.update.Updater
+import id.hahostudio.compose.Haho
+import id.hahostudio.compose.HahoButton
+import id.hahostudio.compose.HahoButtonKind
+import id.hahostudio.compose.HahoCheckBanner
+import id.hahostudio.compose.HahoSettingRow
+import id.hahostudio.compose.HahoStatusBadge
 import kotlin.math.roundToInt
 
 private fun UpdateStatus.message(): String? = when (this) {
@@ -51,7 +56,8 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
 
     HahoCheckBanner(
         text = status.message() ?: "Update available.",
-        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = modifier,
+        announce = true,
         action = if (status !is UpdateStatus.Downloading) {
             {
                 val reinstall = (status as? UpdateStatus.Failed)?.reinstall == true
@@ -64,7 +70,6 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
                     onClick = {
                         if (reinstall) Updater.openPage(context, release) else Updater.downloadAndInstall(context, release)
                     },
-                    height = 36.dp,
                 )
             }
         } else null,
@@ -79,10 +84,10 @@ fun UpdateSection(modifier: Modifier = Modifier) {
     var auto by remember { mutableStateOf(prefs.autoCheck) }
     val testBuild = remember { Updater.isTestBuild(context) }
     val status = Updater.status
-    val c = Samar.colors
+    val c = Haho.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Updates", style = Samar.type.title3, color = c.ink, modifier = Modifier.weight(1f))
+            Text("Updates", style = Haho.type.title3, color = c.ink, modifier = Modifier.weight(1f))
             if (!testBuild) HahoStatusBadge(
                 when (status) {
                     is UpdateStatus.Available -> "Update"
@@ -91,9 +96,9 @@ fun UpdateSection(modifier: Modifier = Modifier) {
                 },
             )
         }
-        Text("samar v${remember { Updater.currentVersion(context) }}", style = Samar.type.mono, color = c.inkMuted)
+        Text("samar v${remember { Updater.currentVersion(context) }}", style = Haho.type.mono, color = c.inkMuted)
         if (testBuild) {
-            Text("This is a test build, so it doesn't check for updates.", style = Samar.type.caption, color = c.inkMuted)
+            Text("This is a test build, so it doesn't check for updates.", style = Haho.type.caption, color = c.inkMuted)
             return@Column
         }
         HahoSettingRow(
@@ -111,7 +116,6 @@ fun UpdateSection(modifier: Modifier = Modifier) {
                     if (reinstall) Updater.openPage(context, release) else Updater.downloadAndInstall(context, release)
                 },
                 modifier = Modifier.fillMaxWidth(),
-                height = 46.dp,
             )
         } else {
             HahoButton(
@@ -120,14 +124,13 @@ fun UpdateSection(modifier: Modifier = Modifier) {
                 kind = HahoButtonKind.Outline,
                 icon = SamarIcons.Refresh,
                 modifier = Modifier.fillMaxWidth(),
-                height = 46.dp,
             )
         }
         status.message()?.let {
             Spacer(Modifier.height(2.dp))
             Text(
                 it,
-                style = Samar.type.caption,
+                style = Haho.type.caption,
                 color = c.inkMuted,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )

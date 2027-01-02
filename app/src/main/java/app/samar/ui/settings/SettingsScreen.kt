@@ -46,12 +46,11 @@ import app.samar.data.Notices
 import app.samar.data.NoticesLoader
 import app.samar.data.SelectionMode
 import app.samar.data.ThemeMode
-import app.samar.ui.components.HahoIconButton
-import app.samar.ui.components.HahoSegment
+import id.hahostudio.compose.HahoIconButton
+import id.hahostudio.compose.HahoSegment
 import app.samar.ui.components.UpdateSection
 import app.samar.ui.icons.SamarIcons
-import app.samar.ui.theme.Samar
-import app.samar.ui.theme.SamarShapes
+import id.hahostudio.compose.Haho
 import app.samar.update.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -68,7 +67,7 @@ fun SettingsScreen(
     onSelectionModeChange: (SelectionMode) -> Unit,
     onBack: () -> Unit,
 ) {
-    val c = Samar.colors
+    val c = Haho.colors
     val context = LocalContext.current
     val notices by produceState<Notices?>(null) {
         value = withContext(Dispatchers.IO) { NoticesLoader.load(context.applicationContext) }
@@ -98,8 +97,8 @@ fun SettingsScreen(
         ) {
             HahoIconButton(SamarIcons.Back, "Back", onClick = onBack)
             Column(Modifier.weight(1f)) {
-                Text("Settings", style = Samar.type.screenTitle, color = c.ink, modifier = Modifier.semantics { heading() })
-                Text("samar v${remember { Updater.currentVersion(context) }}", style = Samar.type.mono, color = c.inkMuted)
+                Text("Settings", style = Haho.type.screenTitle, color = c.ink, modifier = Modifier.semantics { heading() })
+                Text("samar v${remember { Updater.currentVersion(context) }}", style = Haho.type.mono, color = c.inkMuted)
             }
         }
 
@@ -112,14 +111,14 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SettingsCard {
-                Text("Appearance", style = Samar.type.title3, color = c.ink)
+                Text("Appearance", style = Haho.type.title3, color = c.ink)
                 HahoSegment(
                     options = ThemeMode.entries,
                     selected = themeMode,
                     label = { if (it == ThemeMode.Dark) "Night" else it.name },
                     onSelect = onThemeModeChange,
                 )
-                Text("Default selection", style = Samar.type.title3, color = c.ink, modifier = Modifier.padding(top = 4.dp))
+                Text("Default selection", style = Haho.type.title3, color = c.ink, modifier = Modifier.padding(top = 4.dp))
                 HahoSegment(
                     options = SelectionMode.entries,
                     selected = selectionMode,
@@ -133,7 +132,7 @@ fun SettingsScreen(
             }
 
             SettingsCard {
-                Text("Privacy", style = Samar.type.title3, color = c.ink)
+                Text("Privacy", style = Haho.type.title3, color = c.ink)
                 DetailRow("Photos", "Stay on device", topDivider = false)
                 DetailRow("Face model", "Bundled offline")
                 DetailRow("Analytics", "None")
@@ -141,10 +140,10 @@ fun SettingsScreen(
             }
 
             SettingsCard {
-                Text("Open-source notices", style = Samar.type.title3, color = c.ink)
+                Text("Open-source notices", style = Haho.type.title3, color = c.ink)
                 Text(
                     "samar uses these fonts and libraries. Tap one to read its licence.",
-                    style = Samar.type.caption,
+                    style = Haho.type.caption,
                     color = c.inkMuted,
                 )
                 notices?.let { n ->
@@ -158,7 +157,7 @@ fun SettingsScreen(
             }
 
             Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Text("Made by Haho Studio", style = Samar.type.caption, color = c.inkMuted)
+                Text("Made by Haho Studio", style = Haho.type.caption, color = c.inkMuted)
             }
         }
     }
@@ -166,13 +165,13 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    val c = Samar.colors
+    val c = Haho.colors
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(SamarShapes.card)
-            .background(c.surface, SamarShapes.card)
-            .border(1.dp, c.line, SamarShapes.card)
+            .clip(Haho.shapes.card)
+            .background(c.surface, Haho.shapes.card)
+            .border(1.dp, c.line, Haho.shapes.card)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
@@ -181,34 +180,34 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
 
 @Composable
 private fun DetailRow(label: String, value: String, topDivider: Boolean = true) {
-    val c = Samar.colors
+    val c = Haho.colors
     if (topDivider) HorizontalDivider(color = c.line)
     Row(
         Modifier.fillMaxWidth().padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, style = Samar.type.ui, color = c.inkMuted)
-        Text(value, style = Samar.type.monoStrong, color = c.ink)
+        Text(label, style = Haho.type.ui, color = c.inkMuted)
+        Text(value, style = Haho.type.monoStrong, color = c.ink)
     }
 }
 
 @Composable
 private fun NoticeItemRow(name: String, subtitle: String?, onClick: () -> Unit) {
-    val c = Samar.colors
+    val c = Haho.colors
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(SamarShapes.inner)
-            .background(c.surfaceRaised, SamarShapes.inner)
-            .border(1.dp, c.line, SamarShapes.inner)
+            .clip(Haho.shapes.inner)
+            .background(c.surfaceRaised, Haho.shapes.inner)
+            .border(1.dp, c.line, Haho.shapes.inner)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(name, style = Samar.type.uiStrong, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = Haho.type.uiStrong, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
-                Text(subtitle, style = Samar.type.mono, color = c.inkMuted)
+                Text(subtitle, style = Haho.type.mono, color = c.inkMuted)
             }
         }
         Icon(SamarIcons.ChevronRight, contentDescription = null, tint = c.inkMuted, modifier = Modifier.size(18.dp))
@@ -217,7 +216,7 @@ private fun NoticeItemRow(name: String, subtitle: String?, onClick: () -> Unit) 
 
 @Composable
 private fun LicenseReader(notice: Notice, onBack: () -> Unit) {
-    val c = Samar.colors
+    val c = Haho.colors
     val paragraphs = remember(notice) {
         notice.text.split(Regex("\n\\s*\n")).map { it.trim() }.filter { it.isNotBlank() }
     }
@@ -235,7 +234,7 @@ private fun LicenseReader(notice: Notice, onBack: () -> Unit) {
             HahoIconButton(SamarIcons.Back, "Back", onClick = onBack)
             Text(
                 notice.name,
-                style = Samar.type.screenTitle,
+                style = Haho.type.screenTitle,
                 color = c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -248,7 +247,7 @@ private fun LicenseReader(notice: Notice, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(paragraphs) { p ->
-                Text(p, style = Samar.type.ui, color = c.ink)
+                Text(p, style = Haho.type.ui, color = c.ink)
             }
         }
     }

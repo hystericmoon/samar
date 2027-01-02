@@ -47,16 +47,14 @@ import app.samar.editor.EditorViewModel
 import app.samar.editor.ExportStatus
 import app.samar.effects.Effect
 import app.samar.ui.components.FaceBrackets
-import app.samar.ui.components.HahoButton
-import app.samar.ui.components.HahoPillButton
+import id.hahostudio.compose.HahoButton
+import id.hahostudio.compose.HahoPillButton
 import app.samar.ui.components.SamarBrandBadge
 import app.samar.ui.editor.DOUBLE_TAP_ZOOM
 import app.samar.ui.editor.TransformedPhoto
 import app.samar.ui.editor.ViewTransform
 import app.samar.ui.icons.SamarIcons
-import app.samar.ui.theme.HahoBrand
-import app.samar.ui.theme.Samar
-import app.samar.ui.theme.SamarShapes
+import id.hahostudio.compose.Haho
 
 /** Includes every preset's effect, so the one in use is always shown as chosen. */
 private val QUICK_EFFECTS = listOf(Effect.Gaussian, Effect.Smear, Effect.Pixelate, Effect.Solid)
@@ -71,7 +69,7 @@ fun QuickShareScreen(
     onEditFull: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val c = Samar.colors
+    val c = Haho.colors
     val context = LocalContext.current
     val base = vm.base
 
@@ -98,9 +96,9 @@ fun QuickShareScreen(
                 .padding(top = 24.dp) // always leaves room above to tap away
                 .fillMaxWidth()
                 .pointerInput(Unit) { detectTapGestures {} } // a missed tap inside must not close the sheet
-                .clip(SamarShapes.sheet)
-                .background(c.surface, SamarShapes.sheet)
-                .border(1.dp, c.line, SamarShapes.sheet)
+                .clip(Haho.shapes.sheet)
+                .background(c.surface, Haho.shapes.sheet)
+                .border(1.dp, c.line, Haho.shapes.sheet)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -109,7 +107,7 @@ fun QuickShareScreen(
                 Modifier
                     .align(Alignment.CenterHorizontally)
                     .size(width = 36.dp, height = 4.dp)
-                    .background(c.lineControl.copy(alpha = 0.55f), SamarShapes.pill),
+                    .background(c.lineControl.copy(alpha = 0.55f), Haho.shapes.pill),
             )
 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -123,7 +121,7 @@ fun QuickShareScreen(
                             vm.faces.isEmpty() -> "No faces found"
                             else -> "${vm.blurredCount} hidden · Ready"
                         },
-                        style = Samar.type.screenTitle,
+                        style = Haho.type.screenTitle,
                         color = c.ink,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
@@ -133,14 +131,14 @@ fun QuickShareScreen(
                         vm.faces.isEmpty() -> "Tap Edit to hide something yourself."
                         else -> "Auto-blurred offline"
                     }
-                    Text(note, style = Samar.type.caption, color = c.inkMuted)
+                    Text(note, style = Haho.type.caption, color = c.inkMuted)
                 }
                 if (base != null) {
                     HahoPillButton(text = "Original", selected = vm.showOriginal, onClick = vm::toggleOriginal)
                 }
                 Text(
                     "Edit",
-                    style = Samar.type.uiStrong.copy(textDecoration = TextDecoration.Underline),
+                    style = Haho.type.uiStrong.copy(textDecoration = TextDecoration.Underline),
                     color = c.ink,
                     modifier = Modifier.clickable(role = Role.Button, onClick = onEditFull).padding(8.dp),
                 )
@@ -164,8 +162,8 @@ fun QuickShareScreen(
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("GPS & EXIF stripped", style = Samar.type.mono, color = c.inkMuted, modifier = Modifier.weight(1f))
-                Text("No gallery copy", style = Samar.type.mono, color = c.inkMuted)
+                Text("GPS & EXIF stripped", style = Haho.type.mono, color = c.inkMuted, modifier = Modifier.weight(1f))
+                Text("No gallery copy", style = Haho.type.mono, color = c.inkMuted)
             }
 
             HahoButton(
@@ -190,7 +188,7 @@ fun QuickShareScreen(
  */
 @Composable
 private fun QuickPreview(vm: EditorViewModel, modifier: Modifier = Modifier) {
-    val c = Samar.colors
+    val c = Haho.colors
     val base = vm.base
     val image = if (vm.showOriginal) base else (vm.rendered ?: base)
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -199,13 +197,13 @@ private fun QuickPreview(vm: EditorViewModel, modifier: Modifier = Modifier) {
             Modifier
                 .fillMaxWidth()
                 .height(minOf(maxWidth / ratio, maxHeight))
-                .clip(SamarShapes.card)
-                .background(HahoBrand.Night, SamarShapes.card)
-                .border(1.dp, c.line, SamarShapes.card),
+                .clip(Haho.shapes.card)
+                .background(c.night, Haho.shapes.card)
+                .border(1.dp, c.line, Haho.shapes.card),
             contentAlignment = Alignment.Center,
         ) {
             if (image == null) {
-                if (!vm.failed) CircularProgressIndicator(color = HahoBrand.Lime)
+                if (!vm.failed) CircularProgressIndicator(color = c.lime)
                 return@BoxWithConstraints
             }
             val t = ViewTransform(

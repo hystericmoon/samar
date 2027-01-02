@@ -50,9 +50,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.samar.ui.icons.SamarIcons
-import app.samar.ui.theme.HahoBrand
-import app.samar.ui.theme.Samar
-import app.samar.ui.theme.SamarShapes
+import id.hahostudio.compose.Haho
 import kotlin.math.roundToInt
 
 private const val MIN_SPLIT = 0.05f
@@ -69,7 +67,7 @@ fun CompareSlider(
     after: Bitmap,
     modifier: Modifier = Modifier,
 ) {
-    val c = Samar.colors
+    val c = Haho.colors
     var split by remember { mutableFloatStateOf(0.5f) }
     var focused by remember { mutableStateOf(false) }
     val density = LocalDensity.current
@@ -79,12 +77,12 @@ fun CompareSlider(
     BoxWithConstraints(
         modifier
             .aspectRatio((before.width.toFloat() / before.height.toFloat()).coerceIn(0.6f, 2f))
-            .clip(SamarShapes.card)
-            .background(HahoBrand.Night)
+            .clip(Haho.shapes.card)
+            .background(c.night)
             .border(
                 if (focused) 3.dp else 1.dp,
-                if (focused) (if (c.isDark) HahoBrand.Lime else c.ink) else c.line,
-                SamarShapes.card,
+                if (focused) (if (c.isDark) c.lime else c.ink) else c.line,
+                Haho.shapes.card,
             )
             .pointerInput(Unit) {
                 detectTapGestures { p ->
@@ -148,8 +146,8 @@ fun CompareSlider(
         // Crisp Lime split line with Night backing
         Canvas(Modifier.fillMaxSize()) {
             val x = size.width * split
-            drawLine(HahoBrand.Night, Offset(x, 0f), Offset(x, size.height), strokeWidth = 7.dp.toPx())
-            drawLine(HahoBrand.Lime, Offset(x, 0f), Offset(x, size.height), strokeWidth = 3.5.dp.toPx())
+            drawLine(c.night, Offset(x, 0f), Offset(x, size.height), strokeWidth = 7.dp.toPx())
+            drawLine(c.lime, Offset(x, 0f), Offset(x, size.height), strokeWidth = 3.5.dp.toPx())
         }
 
         // Top-left Before & top-right After pills
@@ -174,23 +172,24 @@ fun CompareSlider(
                     )
                 }
                 .size(44.dp)
-                .background(HahoBrand.Lime, CircleShape)
-                .border(2.dp, HahoBrand.Night, CircleShape),
+                .background(c.lime, CircleShape)
+                .border(2.dp, c.night, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(SamarIcons.CompareArrows, contentDescription = null, tint = HahoBrand.Night, modifier = Modifier.size(20.dp))
+            Icon(SamarIcons.CompareArrows, contentDescription = null, tint = c.night, modifier = Modifier.size(20.dp))
         }
     }
 }
 
 @Composable
 private fun CompareTag(text: String, modifier: Modifier = Modifier) {
+    val c = Haho.colors
     Box(
         modifier
             .clearAndSetSemantics { } // already in the slider's state
-            .background(HahoBrand.Night, SamarShapes.pill)
+            .background(c.night, Haho.shapes.pill)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        Text(text, style = Samar.type.caption, color = HahoBrand.OffWhite)
+        Text(text, style = Haho.type.caption, color = c.offWhite)
     }
 }

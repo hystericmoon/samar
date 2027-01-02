@@ -55,16 +55,14 @@ import androidx.compose.ui.unit.dp
 import app.samar.editor.EditorViewModel
 import app.samar.editor.FaceRegion
 import app.samar.editor.RegionShape
-import app.samar.ui.components.HahoButton
-import app.samar.ui.components.HahoButtonKind
-import app.samar.ui.components.HahoIconButton
-import app.samar.ui.components.HahoPillButton
-import app.samar.ui.components.HahoSegment
 import app.samar.ui.icons.SamarIcons
-import app.samar.ui.theme.HahoBrand
-import app.samar.ui.theme.Overlay
-import app.samar.ui.theme.Samar
-import app.samar.ui.theme.SamarShapes
+import id.hahostudio.compose.Haho
+import id.hahostudio.compose.HahoButton
+import id.hahostudio.compose.HahoButtonKind
+import id.hahostudio.compose.HahoColors
+import id.hahostudio.compose.HahoIconButton
+import id.hahostudio.compose.HahoPillButton
+import id.hahostudio.compose.HahoSegment
 import kotlin.math.roundToInt
 
 private const val MIN_SIZE = 16f
@@ -79,7 +77,7 @@ private sealed interface Drag {
 
 @Composable
 fun AddFaceScreen(vm: EditorViewModel) {
-    val c = Samar.colors
+    val c = Haho.colors
     val draft = vm.draft ?: return
 
     Column(
@@ -97,11 +95,11 @@ fun AddFaceScreen(vm: EditorViewModel) {
             Column(Modifier.weight(1f)) {
                 Text(
                     if (vm.editingId != null) "Adjust blur area" else "Add blur area",
-                    style = Samar.type.screenTitle,
+                    style = Haho.type.screenTitle,
                     color = c.ink,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text("Drag shape · pull handles", style = Samar.type.mono, color = c.inkMuted)
+                Text("Drag shape · pull handles", style = Haho.type.mono, color = c.inkMuted)
             }
             HahoPillButton(text = "Reset", plain = true, onClick = vm::resetDraftToCenter)
         }
@@ -112,9 +110,9 @@ fun AddFaceScreen(vm: EditorViewModel) {
                 draft = draft,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(SamarShapes.card)
-                    .background(HahoBrand.Night, SamarShapes.card)
-                    .border(1.dp, c.line, SamarShapes.card),
+                    .clip(Haho.shapes.card)
+                    .background(c.night, Haho.shapes.card)
+                    .border(1.dp, c.line, Haho.shapes.card),
             )
         }
 
@@ -124,26 +122,26 @@ fun AddFaceScreen(vm: EditorViewModel) {
         ) {
             Text(
                 "Area ${draft.bounds.width().roundToInt()} × ${draft.bounds.height().roundToInt()} px",
-                style = Samar.type.mono,
+                style = Haho.type.mono,
                 color = c.inkMuted,
             )
-            Text(String.format("Zoom %.1f×", vm.viewZoom), style = Samar.type.mono, color = c.inkMuted)
+            Text(String.format("Zoom %.1f×", vm.viewZoom), style = Haho.type.mono, color = c.inkMuted)
         }
 
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(SamarShapes.sheet)
-                .background(c.surface, SamarShapes.sheet)
-                .border(1.dp, c.line, SamarShapes.sheet)
+                .clip(Haho.shapes.sheet)
+                .background(c.surface, Haho.shapes.sheet)
+                .border(1.dp, c.line, Haho.shapes.sheet)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 16.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Shape", style = Samar.type.uiStrong, color = c.ink, modifier = Modifier.weight(1f))
-                Box(Modifier.background(c.surfaceQuiet, SamarShapes.pill).padding(horizontal = 9.dp, vertical = 3.dp)) {
-                    Text("Covers hair & ears", style = Samar.type.mono, color = c.inkMuted)
+                Text("Shape", style = Haho.type.uiStrong, color = c.ink, modifier = Modifier.weight(1f))
+                Box(Modifier.background(c.surfaceQuiet, Haho.shapes.pill).padding(horizontal = 9.dp, vertical = 3.dp)) {
+                    Text("Covers hair & ears", style = Haho.type.mono, color = c.inkMuted)
                 }
             }
             HahoSegment(
@@ -166,6 +164,7 @@ fun AddFaceScreen(vm: EditorViewModel) {
 
 @Composable
 private fun PlacementArea(vm: EditorViewModel, draft: FaceRegion, modifier: Modifier) {
+    val c = Haho.colors
     val base = vm.base ?: return
     val image = if (vm.editingId != null) vm.adjustBackdrop ?: base else vm.rendered ?: base
     val density = LocalDensity.current
@@ -247,7 +246,7 @@ private fun PlacementArea(vm: EditorViewModel, draft: FaceRegion, modifier: Modi
                     addRect(Rect(Offset.Zero, size))
                     if (draft.shape == RegionShape.Ellipse) addOval(vr) else addRect(vr)
                 }
-                drawPath(dimPath, HahoBrand.Night.copy(alpha = 0.42f))
+                drawPath(dimPath, c.night.copy(alpha = 0.42f))
 
                 vm.draftPatch?.let { (patch, at) ->
                     val tl = t.toView(at.x.toFloat(), at.y.toFloat())
@@ -260,7 +259,7 @@ private fun PlacementArea(vm: EditorViewModel, draft: FaceRegion, modifier: Modi
                         ),
                     )
                 }
-                drawArchitecturalOutline(vr, draft.shape)
+                drawArchitecturalOutline(vr, draft.shape, c)
             }
 
             val r = viewRect(draft.bounds, t)
@@ -302,20 +301,20 @@ private fun blurAreaActions(vm: EditorViewModel, step: Float): List<CustomAccess
 }
 
 /** Lime outline with Night backing, subtle crosshair, and 4 square Haho block handles. */
-private fun DrawScope.drawArchitecturalOutline(r: Rect, shape: RegionShape) {
+private fun DrawScope.drawArchitecturalOutline(r: Rect, shape: RegionShape, c: HahoColors) {
     val back = Stroke(4.5.dp.toPx())
     val line = Stroke(2.5.dp.toPx())
     if (shape == RegionShape.Ellipse) {
-        drawOval(Overlay.Ink.copy(alpha = 0.7f), r.topLeft, r.size, style = back)
-        drawOval(Overlay.Highlight, r.topLeft, r.size, style = line)
+        drawOval(c.night.copy(alpha = 0.7f), r.topLeft, r.size, style = back)
+        drawOval(c.lime, r.topLeft, r.size, style = line)
     } else {
-        drawRect(Overlay.Ink.copy(alpha = 0.7f), r.topLeft, r.size, style = back)
-        drawRect(Overlay.Highlight, r.topLeft, r.size, style = line)
+        drawRect(c.night.copy(alpha = 0.7f), r.topLeft, r.size, style = back)
+        drawRect(c.lime, r.topLeft, r.size, style = line)
     }
     // Crosshair
     val ch = 7.dp.toPx()
-    drawLine(Overlay.Highlight.copy(alpha = 0.85f), Offset(r.center.x - ch, r.center.y), Offset(r.center.x + ch, r.center.y), 1.8.dp.toPx())
-    drawLine(Overlay.Highlight.copy(alpha = 0.85f), Offset(r.center.x, r.center.y - ch), Offset(r.center.x, r.center.y + ch), 1.8.dp.toPx())
+    drawLine(c.lime.copy(alpha = 0.85f), Offset(r.center.x - ch, r.center.y), Offset(r.center.x + ch, r.center.y), 1.8.dp.toPx())
+    drawLine(c.lime.copy(alpha = 0.85f), Offset(r.center.x, r.center.y - ch), Offset(r.center.x, r.center.y + ch), 1.8.dp.toPx())
     // 4 square block handles
     val hs = 12.dp.toPx()
     val half = hs / 2f
@@ -323,7 +322,7 @@ private fun DrawScope.drawArchitecturalOutline(r: Rect, shape: RegionShape) {
         Offset(r.left, r.center.y), Offset(r.right, r.center.y),
         Offset(r.center.x, r.top), Offset(r.center.x, r.bottom),
     ).forEach { p ->
-        drawRect(Overlay.Highlight, Offset(p.x - half, p.y - half), Size(hs, hs))
-        drawRect(Overlay.Ink, Offset(p.x - half, p.y - half), Size(hs, hs), style = Stroke(2.dp.toPx()))
+        drawRect(c.lime, Offset(p.x - half, p.y - half), Size(hs, hs))
+        drawRect(c.night, Offset(p.x - half, p.y - half), Size(hs, hs), style = Stroke(2.dp.toPx()))
     }
 }
