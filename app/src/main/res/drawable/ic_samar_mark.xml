@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- samar logo mark: six rounded bars on a 64x64 grid (see DESIGN_BRIEF.md "Logo").
+<!-- samar logo mark "Smear", on a 96x96 grid (see DESIGN_BRIEF.md "Logo").
      Fill is black; tint it in code (accent in the Home top bar). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="64dp"
-    android:height="64dp"
-    android:viewportWidth="64"
-    android:viewportHeight="64">
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
     <path
         android:fillColor="#FF000000"
-        android:pathData="M19.5,6.5h21a3.75,3.75 0,0 1,0 7.5h-21a3.75,3.75 0,0 1,0 -7.5z M15.26,15.2h37.48a3.75,3.75 0,0 1,0 7.5h-37.48a3.75,3.75 0,0 1,0 -7.5z M15.12,23.9h43.76a3.75,3.75 0,0 1,0 7.5h-43.76a3.75,3.75 0,0 1,0 -7.5z M13.12,32.6h43.76a3.75,3.75 0,0 1,0 7.5h-43.76a3.75,3.75 0,0 1,0 -7.5z M11.26,41.3h37.48a3.75,3.75 0,0 1,0 7.5h-37.48a3.75,3.75 0,0 1,0 -7.5z M17.5,50h21a3.75,3.75 0,0 1,0 7.5h-21a3.75,3.75 0,0 1,0 -7.5z" />
+        android:pathData="M5,48A43,43 0 0 1 62.924,7.673A3.7,3.7 0 0 1 61.64,14.843L46.443,14.843A2.443,2.443 0 0 0 46.443,19.729L78.671,19.729A3.7,3.7 0 0 1 78.671,27.129L35.443,27.129A2.443,2.443 0 0 0 35.443,32.014L85.33,32.014A3.7,3.7 0 0 1 85.33,39.414L38.443,39.414A2.443,2.443 0 0 0 38.443,44.3L87.3,44.3A3.7,3.7 0 0 1 91,48A43,43 0 0 1 33.076,88.327A3.7,3.7 0 0 1 34.36,81.157L49.557,81.157A2.443,2.443 0 0 0 49.557,76.271L17.329,76.271A3.7,3.7 0 0 1 17.329,68.871L60.557,68.871A2.443,2.443 0 0 0 60.557,63.986L10.67,63.986A3.7,3.7 0 0 1 10.67,56.586L57.557,56.586A2.443,2.443 0 0 0 57.557,51.7L8.7,51.7A3.7,3.7 0 0 1 5,48Z" />
 </vector>

@@ -162,7 +162,7 @@ private fun LogoChip() {
                 .background(Overlay.Ink, SamarShapes.pill),
             contentAlignment = Alignment.Center,
         ) {
-            SamarLogoMark(size = 20.dp, color = Overlay.Highlight)
+            SamarLogoMark(size = 22.dp, color = Overlay.Highlight)
         }
         Text("samar", style = Samar.type.buttonSmall, color = Samar.colors.text)
     }

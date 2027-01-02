@@ -17,7 +17,10 @@ import androidx.compose.ui.unit.dp
 import app.samar.R
 import app.samar.ui.theme.Samar
 
-/** The six-bar logo mark. Defaults to the accent colour. */
+/**
+ * The "Smear" logo mark. Defaults to the accent colour.
+ * At 24dp and under it uses the simpler drawing with two cuts a side.
+ */
 @Composable
 fun SamarLogoMark(
     modifier: Modifier = Modifier,
@@ -25,7 +28,9 @@ fun SamarLogoMark(
     color: Color = Samar.colors.accent,
 ) {
     Icon(
-        painter = painterResource(R.drawable.ic_samar_mark),
+        painter = painterResource(
+            if (size <= 24.dp) R.drawable.ic_samar_mark_small else R.drawable.ic_samar_mark,
+        ),
         contentDescription = null,
         tint = color,
         modifier = modifier.size(size),
