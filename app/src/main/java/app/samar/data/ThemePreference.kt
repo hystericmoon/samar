@@ -4,7 +4,7 @@ import android.content.Context
 
 enum class ThemeMode { System, Light, Dark }
 
-/** Remembers the Home theme switch on the device. Defaults to following the system. */
+/** Remembers the light or dark choice from Settings on the device. Defaults to following the system. */
 class ThemePreference(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 

@@ -41,7 +41,7 @@ Notes:
 
 ### 1. Home
 
-- Top bar: logo mark plus the wordmark "samar" on the left, a light/dark switch on the right.
+- Top bar: logo mark plus the wordmark "samar" on the left, Settings on the right. No light/dark button here: two round buttons side by side look like eyes, and the choice has one place, Settings.
 - Hero: a 196dp circular animation of a soft-3D "clay" person, drawn in code (HeroAnimation, ClayPerson). It loops in about 5 seconds:
   1. The person glances left and right, then holds still.
   2. A face box draws itself and a check badge pops in at its top-right corner.
@@ -118,7 +118,7 @@ When the user saves a photo, keep a small local list (thumbnail plus effect used
 ## Theme (light and dark)
 
 - Follow the system setting by default.
-- The Home switch overrides it, and the choice is remembered.
+- Settings, under Appearance, overrides it (System, Light, Night), and the choice is remembered.
 - Photos are never recolored by the theme.
 
 | Token | Light | Dark |
@@ -221,7 +221,7 @@ On a 96 x 96 grid:
 Stop after each step so I can run it. Steps 1–7 are done and tested on a Galaxy A55 (Android 16).
 
 1. Theme (light and dark), fonts, and the logo and app icon.
-2. Home with the theme switch (Recent can be empty at first).
+2. Home (Recent can be empty at first).
 3. Editor with face detection and Gaussian only.
 4. The other four effects, including the Smear shader.
 5. Add missed face.
