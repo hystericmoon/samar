@@ -202,11 +202,6 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     else -> HomeScreen(
-                        isDark = isDark,
-                        onThemeChange = { dark ->
-                            themeMode = if (dark) ThemeMode.Dark else ThemeMode.Light
-                            themePref.save(themeMode)
-                        },
                         activePreset = editor.activePreset,
                         onSelectPreset = editor::selectPreset,
                         recent = recent,

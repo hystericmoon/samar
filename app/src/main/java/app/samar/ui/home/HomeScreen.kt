@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -73,13 +72,11 @@ data class RecentPhoto(
 
 /**
  * Calm Haho studio desk Home — zero TabBar, zero stat boxes.
- * Top bar (brand + Theme + Settings), Mona Sans intro, Spotlight preview card,
+ * Top bar (brand + Settings), Mona Sans intro, Spotlight preview card,
  * Presets rail, 3-photo Recent strip, and docked Choose photo + Batch CTAs.
  */
 @Composable
 fun HomeScreen(
-    isDark: Boolean,
-    onThemeChange: (Boolean) -> Unit,
     activePreset: SamarPreset,
     onSelectPreset: (SamarPreset) -> Unit,
     recent: List<RecentPhoto>,
@@ -103,13 +100,6 @@ fun HomeScreen(
         ) {
             SamarBrandBadge()
             Spacer(Modifier.weight(1f))
-            HahoIconButton(
-                icon = if (isDark) SamarIcons.Moon else SamarIcons.Sun,
-                label = "Switch theme",
-                onClick = { onThemeChange(!isDark) },
-                bordered = true,
-            )
-            Spacer(Modifier.width(4.dp))
             HahoIconButton(
                 icon = SamarIcons.Settings,
                 label = "Settings",

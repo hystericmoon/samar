@@ -52,20 +52,6 @@ object SamarIcons {
         )
     }
 
-    val Sun: ImageVector by lazy {
-        lineIcon(
-            "Sun",
-            "M12,8a4,4 0,1 1,0 8a4,4 0,0 1,0 -8",
-            "M12,2.5v2", "M12,19.5v2", "M2.5,12h2", "M19.5,12h2",
-            "M5.3,5.3l1.4,1.4", "M17.3,17.3l1.4,1.4",
-            "M5.3,18.7l1.4,-1.4", "M17.3,6.7l1.4,-1.4",
-        )
-    }
-
-    val Moon: ImageVector by lazy {
-        lineIcon("Moon", "M12.5,3.5a7.5,7.5 0,0 0,8 8a8.5,8.5 0,1 1,-8 -8z")
-    }
-
     val Settings: ImageVector by lazy {
         lineIcon(
             "Settings",
