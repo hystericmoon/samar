@@ -47,12 +47,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -75,7 +72,6 @@ import app.samar.editor.EditorViewModel
 import app.samar.editor.FaceRegion
 import app.samar.effects.Effect
 import app.samar.effects.EffectRenderer
-import app.samar.effects.PaperShape
 import app.samar.ui.components.EffectRow
 import app.samar.ui.components.FaceBadgeToggle
 import app.samar.ui.components.FaceBrackets
@@ -314,7 +310,6 @@ private fun StylePanel(vm: EditorViewModel) {
         )
         when (vm.effect) {
             Effect.Solid -> SolidPaletteRow(vm.solidColor, vm::selectSolidColor)
-            Effect.Shapes -> PaperShapeRow(vm.paperShape, vm::selectPaperShape)
             else -> IntensitySlider(
                 value = vm.intensity,
                 onChange = vm::changeIntensity,
@@ -360,82 +355,6 @@ private fun SolidPaletteRow(selected: Int, onSelect: (Int) -> Unit) {
                         .selectable(on, role = Role.RadioButton) { onSelect(argb) }
                         .semantics { contentDescription = name },
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PaperShapeRow(selected: PaperShape, onSelect: (PaperShape) -> Unit) {
-    val c = Samar.colors
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Cut-paper shape", style = Samar.type.uiStrong, color = c.ink, modifier = Modifier.weight(1f))
-            Box(Modifier.background(c.surfaceQuiet, SamarShapes.pill).padding(horizontal = 9.dp, vertical = 3.dp)) {
-                Text("Solid fill", style = Samar.type.mono, color = c.ink)
-            }
-        }
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PaperShape.entries.forEach { shape ->
-                val on = shape == selected
-                val bg = when {
-                    on && c.isDark -> c.surfaceRaised
-                    on -> HahoBrand.Night
-                    else -> c.surfaceRaised
-                }
-                val fg = if (on) HahoBrand.Lime else c.ink
-                val border = when {
-                    on && c.isDark -> HahoBrand.Lime
-                    on -> HahoBrand.Night
-                    else -> c.line
-                }
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(46.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(bg, RoundedCornerShape(12.dp))
-                        .border(1.5.dp, border, RoundedCornerShape(12.dp))
-                        .selectable(on, role = Role.RadioButton) { onSelect(shape) }
-                        .semantics { contentDescription = shape.label },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Canvas(Modifier.size(20.dp)) {
-                        val w = size.width; val h = size.height
-                        when (shape) {
-                            PaperShape.Circle -> drawCircle(fg, minOf(w, h) * 0.45f)
-                            PaperShape.Block -> drawRoundRect(fg, Offset.Zero, size, CornerRadius(4f, 4f))
-                            PaperShape.Arch -> {
-                                val p = Path().apply {
-                                    moveTo(0f, h); lineTo(0f, h * 0.45f)
-                                    arcTo(Rect(0f, 0f, w, h * 0.9f), 180f, 180f, false)
-                                    lineTo(w, h); close()
-                                }
-                                drawPath(p, fg)
-                            }
-                            PaperShape.Quarter -> {
-                                val p = Path().apply {
-                                    moveTo(0f, 0f)
-                                    arcTo(Rect(-w, 0f, w, h * 2f), -90f, 90f, false)
-                                    lineTo(0f, h); close()
-                                }
-                                drawPath(p, fg)
-                            }
-                            PaperShape.Half -> {
-                                val p = Path().apply {
-                                    moveTo(0f, h * 0.85f)
-                                    arcTo(Rect(0f, h * 0.1f, w, h * 1.6f), 180f, 180f, false)
-                                    close()
-                                }
-                                drawPath(p, fg)
-                            }
-                            PaperShape.Triangle -> {
-                                val p = Path().apply { moveTo(0f, 0f); lineTo(w, h); lineTo(0f, h); close() }
-                                drawPath(p, fg)
-                            }
-                        }
-                    }
-                }
             }
         }
     }

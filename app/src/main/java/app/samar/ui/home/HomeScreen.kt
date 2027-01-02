@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -156,17 +157,17 @@ fun HomeScreen(
                     SamarPresets.all.forEach { preset ->
                         val on = preset.id == activePreset.id
                         val bg = when {
-                            on && c.isDark -> c.surfaceRaised
+                            on && c.isDark -> c.surfaceSunk
                             on -> c.ink
                             else -> c.surface
                         }
                         val fg = when {
-                            on && c.isDark -> c.ink
+                            on && c.isDark -> HahoBrand.Lime
                             on -> c.surface
                             else -> c.ink
                         }
                         val borderCol = when {
-                            on && c.isDark -> c.lineControl
+                            on && c.isDark -> HahoBrand.Lime
                             on -> c.ink
                             else -> c.lineControl
                         }
@@ -175,8 +176,8 @@ fun HomeScreen(
                                 .height(40.dp)
                                 .clip(SamarShapes.pill)
                                 .background(bg, SamarShapes.pill)
-                                .border(1.dp, borderCol, SamarShapes.pill)
-                                .clickable(role = Role.RadioButton) { onSelectPreset(preset) }
+                                .border(if (on) 2.dp else 1.dp, borderCol, SamarShapes.pill)
+                                .selectable(on, role = Role.RadioButton) { onSelectPreset(preset) }
                                 .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp),

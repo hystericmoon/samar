@@ -22,7 +22,6 @@ import app.samar.data.SelectionMode
 import app.samar.data.SelectionPreference
 import app.samar.effects.Effect
 import app.samar.effects.EffectRenderer
-import app.samar.effects.PaperShape
 import app.samar.export.ExportOptions
 import app.samar.export.Exporter
 import kotlinx.coroutines.CancellationException
@@ -40,7 +39,6 @@ data class EditSnapshot(
     val effect: Effect,
     val intensity: Float,
     val solidColor: Int,
-    val paperShape: PaperShape,
 )
 
 /** Per-photo saved state when editing a batch queue. */
@@ -49,7 +47,6 @@ data class BatchItemEdits(
     val effect: Effect,
     val intensity: Float,
     val solidColor: Int,
-    val paperShape: PaperShape,
     val previewWidth: Int,
 )
 
@@ -71,7 +68,6 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     var effect by mutableStateOf(Effect.Gaussian); private set
     var intensity by mutableStateOf(0.7f); private set
     var solidColor by mutableStateOf(EffectRenderer.SOLID_FILL); private set
-    var paperShape by mutableStateOf(PaperShape.Arch); private set
 
     /** Preset selected on Home (used when opening the next photo or batch). */
     var activePreset by mutableStateOf(SamarPresets.default); private set
@@ -137,10 +133,10 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
 
     fun applyStyleToAllBatch() {
         saveCurrentToBatch()
-        val e = effect; val i = intensity; val sc = solidColor; val ps = paperShape
+        val e = effect; val i = intensity; val sc = solidColor
         batchUris.forEach { u ->
             batchEdits[u]?.let { old ->
-                batchEdits[u] = old.copy(effect = e, intensity = i, solidColor = sc, paperShape = ps)
+                batchEdits[u] = old.copy(effect = e, intensity = i, solidColor = sc)
             }
         }
     }
@@ -149,7 +145,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         if (!readyToExport) return // faces not found yet: saving now would record "none"
         val current = uri ?: return
         val b = base ?: return
-        batchEdits[current] = BatchItemEdits(faces, effect, intensity, solidColor, paperShape, b.width)
+        batchEdits[current] = BatchItemEdits(faces, effect, intensity, solidColor, b.width)
         batchBlurredCounts[current] = faces.count { it.blurred }
     }
 
@@ -194,9 +190,9 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         setDraftBounds(face.bounds, face.shape)
         val b = base ?: return
         val others = faces.filter { it.id != id }
-        val e = effect; val i = intensity; val sc = solidColor; val ps = paperShape
+        val e = effect; val i = intensity; val sc = solidColor
         viewModelScope.launch {
-            val img = withContext(Dispatchers.Default) { EffectRenderer.render(b, others, e, i, sc, ps) }
+            val img = withContext(Dispatchers.Default) { EffectRenderer.render(b, others, e, i, sc) }
             if (editingId == id) adjustBackdrop = img
         }
     }
@@ -214,11 +210,11 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         val top = r.top.coerceIn(0f, b.height - h)
         val region = FaceRegion(id = editingId ?: nextId(), bounds = RectF(left, top, left + w, top + h), shape = shape)
         draft = region
-        val e = effect; val i = intensity; val sc = solidColor; val ps = paperShape
+        val e = effect; val i = intensity; val sc = solidColor
         draftJob?.cancel()
         draftJob = viewModelScope.launch {
             draftPatch = withContext(Dispatchers.Default) {
-                EffectRenderer.renderPatch(b, region, e, i, sc, ps)
+                EffectRenderer.renderPatch(b, region, e, i, sc)
             }
         }
     }
@@ -291,7 +287,6 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         val curEffect = effect
         val curIntensity = intensity
         val curSolid = solidColor
-        val curShape = paperShape
         val auto = selectionMode == SelectionMode.Auto
 
         viewModelScope.launch {
@@ -301,26 +296,26 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                     val saved = batchEdits[u]
                     val b: Bitmap
                     val itemFaces: List<FaceRegion>
-                    val e: Effect; val i: Float; val sc: Int; val ps: PaperShape
+                    val e: Effect; val i: Float; val sc: Int
                     val pw: Int
                     if (saved != null) {
                         b = PhotoLoader.load(getApplication(), u)
                         itemFaces = saved.faces
                         pw = saved.previewWidth
-                        e = saved.effect; i = saved.intensity; sc = saved.solidColor; ps = saved.paperShape
+                        e = saved.effect; i = saved.intensity; sc = saved.solidColor
                     } else {
                         b = PhotoLoader.load(getApplication(), u)
                         itemFaces = FaceFinder.detect(b).map { it.copy(blurred = auto) }
                         pw = b.width
-                        e = curEffect; i = curIntensity; sc = curSolid; ps = curShape
+                        e = curEffect; i = curIntensity; sc = curSolid
                     }
-                    val file = Exporter.renderToTempFile(getApplication(), u, itemFaces, pw, e, i, opts, sc, ps)
+                    val file = Exporter.renderToTempFile(getApplication(), u, itemFaces, pw, e, i, opts, sc)
                     Exporter.saveToGallery(getApplication(), file)
                     file.delete()
                     val thumbBmp = withContext(Dispatchers.Default) {
-                        EffectRenderer.render(b, itemFaces, e, i, sc, ps)
+                        EffectRenderer.render(b, itemFaces, e, i, sc)
                     }
-                    RecentStore.get(getApplication()).add(u, e, i, sc, itemFaces, b.width, b.height, thumbBmp, ps)
+                    RecentStore.get(getApplication()).add(u, e, i, sc, itemFaces, b.width, b.height, thumbBmp)
                     batchSaveProgress = (idx + 1) to list.size
                 }
                 exportedSinceEdit = true
@@ -338,7 +333,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         val source = uri ?: return
         val b = base ?: return
         RecentStore.get(getApplication()).add(
-            source, effect, intensity, solidColor, faces, b.width, b.height, rendered ?: b, paperShape,
+            source, effect, intensity, solidColor, faces, b.width, b.height, rendered ?: b,
         )
     }
 
@@ -361,7 +356,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             exportStatus = try {
                 val file = Exporter.renderToTempFile(
-                    getApplication(), source, faces, preview.width, effect, intensity, options, solidColor, paperShape,
+                    getApplication(), source, faces, preview.width, effect, intensity, options, solidColor,
                 )
                 then(file)
             } catch (e: CancellationException) {
@@ -396,7 +391,6 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         effect = preset.effect
         intensity = preset.intensity
         solidColor = preset.solidColor
-        paperShape = preset.paperShape
     }
 
     fun open(newUri: Uri, restore: RecentEntry? = null) {
@@ -448,14 +442,12 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                         effect = batchSaved.effect
                         intensity = batchSaved.intensity
                         solidColor = batchSaved.solidColor
-                        paperShape = batchSaved.paperShape
                     }
                     restore != null -> {
                         faces = restore.regions.mapIndexed { i, r -> r.toRegion(i, bitmap.width, bitmap.height) }
                         effect = restore.effect
                         intensity = restore.intensity
                         solidColor = restore.solidColor
-                        paperShape = restore.paperShape
                     }
                     else -> {
                         val auto = hideAll || selectionMode == SelectionMode.Auto
@@ -506,13 +498,6 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         rerender()
     }
 
-    fun selectPaperShape(shape: PaperShape) {
-        if (shape == paperShape) return
-        remember()
-        paperShape = shape
-        rerender()
-    }
-
     fun changeIntensity(value: Float) {
         if (intensityAtDragStart == null) intensityAtDragStart = intensity
         intensity = value.coerceIn(0f, 1f)
@@ -523,7 +508,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         val start = intensityAtDragStart ?: return
         intensityAtDragStart = null
         if (start != intensity) {
-            history.addLast(EditSnapshot(faces, effect, start, solidColor, paperShape))
+            history.addLast(EditSnapshot(faces, effect, start, solidColor))
             exportedSinceEdit = false
             canUndo = true
         }
@@ -559,7 +544,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     fun undo() {
         val s = history.removeLastOrNull() ?: return
         faces = s.faces; effect = s.effect; intensity = s.intensity
-        solidColor = s.solidColor; paperShape = s.paperShape
+        solidColor = s.solidColor
         canUndo = history.isNotEmpty()
         exportedSinceEdit = false
         updateBatchCount()
@@ -573,16 +558,16 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun remember() {
         exportedSinceEdit = false
-        history.addLast(EditSnapshot(faces, effect, intensity, solidColor, paperShape))
+        history.addLast(EditSnapshot(faces, effect, intensity, solidColor))
         canUndo = true
     }
 
     private fun rerender() {
         val b = base ?: return
-        val f = faces; val e = effect; val i = intensity; val sc = solidColor; val ps = paperShape
+        val f = faces; val e = effect; val i = intensity; val sc = solidColor
         renderJob?.cancel()
         renderJob = viewModelScope.launch {
-            val result = withContext(Dispatchers.Default) { EffectRenderer.render(b, f, e, i, sc, ps) }
+            val result = withContext(Dispatchers.Default) { EffectRenderer.render(b, f, e, i, sc) }
             rendered = result
         }
     }
@@ -592,7 +577,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         uri = null; fileName = null; loading = false; failed = false; fromRecent = false
         base = null; rendered = null; faces = emptyList()
         effect = activePreset.effect; intensity = activePreset.intensity
-        solidColor = activePreset.solidColor; paperShape = activePreset.paperShape
+        solidColor = activePreset.solidColor
         showOriginal = false; hideOverlays = false
         viewZoom = 1f; viewCenter = null
         history.clear(); canUndo = false; intensityAtDragStart = null

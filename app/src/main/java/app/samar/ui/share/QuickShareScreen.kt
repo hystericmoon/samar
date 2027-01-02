@@ -59,7 +59,7 @@ import app.samar.ui.theme.Samar
 import app.samar.ui.theme.SamarShapes
 
 /** Includes every preset's effect, so the one in use is always shown as chosen. */
-private val QUICK_EFFECTS = listOf(Effect.Gaussian, Effect.Smear, Effect.Pixelate, Effect.Solid, Effect.Shapes)
+private val QUICK_EFFECTS = listOf(Effect.Gaussian, Effect.Smear, Effect.Pixelate, Effect.Solid)
 
 /**
  * 10x Share-to-Blur sheet: opens straight when another app shares an image to samar.

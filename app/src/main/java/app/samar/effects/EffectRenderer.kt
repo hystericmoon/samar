@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
@@ -37,15 +36,13 @@ object EffectRenderer {
         effect: Effect,
         intensity: Float,
         solidColor: Int = SOLID_FILL,
-        paperShape: PaperShape = PaperShape.Arch,
     ): Bitmap {
         val out = base.copy(Bitmap.Config.ARGB_8888, true)
         val canvas = Canvas(out)
-        var shapeIndex = 0
         for (region in regions) {
             if (!region.blurred) continue
             currentCoroutineContext().ensureActive() // stop early if the slider moved again
-            drawEffect(base, canvas, region, effect, intensity, solidColor, paperShape, shapeIndex++)
+            drawEffect(base, canvas, region, effect, intensity, solidColor)
         }
         return out
     }
@@ -60,14 +57,12 @@ object EffectRenderer {
         effect: Effect,
         intensity: Float,
         solidColor: Int = SOLID_FILL,
-        paperShape: PaperShape = PaperShape.Arch,
     ) {
         val canvas = Canvas(photo)
-        var shapeIndex = 0
         for (region in regions) {
             if (!region.blurred) continue
             currentCoroutineContext().ensureActive()
-            drawEffect(photo, canvas, region, effect, intensity, solidColor, paperShape, shapeIndex++)
+            drawEffect(photo, canvas, region, effect, intensity, solidColor)
         }
     }
 
@@ -81,12 +76,9 @@ object EffectRenderer {
         effect: Effect,
         intensity: Float,
         solidColor: Int = SOLID_FILL,
-        paperShape: PaperShape = PaperShape.Arch,
     ): Pair<Bitmap, android.graphics.Point> {
         val area = if (effect == Effect.Smear) {
             RectF(HeadSmear.Params(region, intensity, base.width, base.height).patch)
-        } else if (effect == Effect.Shapes) {
-            paperBounds(region.bounds, paperShape)
         } else {
             featheredBounds(region)
         }
@@ -96,7 +88,7 @@ object EffectRenderer {
         val patch = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(patch)
         canvas.translate(-o.x.toFloat(), -o.y.toFloat())
-        drawEffect(base, canvas, region, effect, intensity, solidColor, paperShape, region.id)
+        drawEffect(base, canvas, region, effect, intensity, solidColor)
         return patch to o
     }
 
@@ -119,8 +111,6 @@ object EffectRenderer {
         effect: Effect,
         intensity: Float,
         solidColor: Int,
-        paperShape: PaperShape,
-        shapeIndex: Int,
     ) {
         if (effect == Effect.Smear) {
             // Smear draws its own soft, streaky edge (its tails run further than the other effects' fade).
@@ -133,11 +123,6 @@ object EffectRenderer {
         if (effect == Effect.Solid) {
             // Solid is a full, hard-edged cover: no soft fade.
             drawShape(canvas, region.shape, region.bounds, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = solidColor })
-            return
-        }
-        if (effect == Effect.Shapes) {
-            // Haho cut-paper shapes: 100% solid opaque fills with zero hollow holes.
-            drawPaperShape(canvas, region.bounds, paperShape, shapeIndex)
             return
         }
         val size = faceSize(region)
@@ -161,7 +146,6 @@ object EffectRenderer {
             Effect.Smear -> Unit // drawn above
             Effect.Pixelate -> pixelate(base, pc, area, intensity)
             Effect.Solid -> solid(pc, area, solidColor)
-            Effect.Shapes -> Unit // drawn above
         }
 
         // 2. Mask: the shape blurred outwards, plus the sharp shape on top so the inside is solid.
@@ -291,91 +275,6 @@ object EffectRenderer {
         "Deep violet" to Color.rgb(0x4A, 0x35, 0x91),
         "Lime" to Color.rgb(0xD1, 0xFF, 0x3C),
     )
-
-    /** Haho cut-paper palette cycled across faces for visual rhythm. */
-    val PAPER_COLORS = listOf(
-        Color.rgb(0x17, 0x0C, 0x3B), // Night
-        Color.rgb(0xD1, 0xFF, 0x3C), // Lime
-        Color.rgb(0x4A, 0x35, 0x91), // Deep
-        Color.rgb(0xF6, 0xF6, 0xF8), // Off-white
-    )
-
-    /**
-     * Where a cut-paper shape is drawn so it covers the whole face, i.e. the oval filling [face].
-     * Quarter, Half and Triangle cut across that oval at their own size, so they grow from
-     * their square corner (or base) by the smallest factor that takes all of it in.
-     */
-    internal fun paperBounds(face: RectF, shape: PaperShape): RectF {
-        val w = face.width()
-        val h = face.height()
-        return when (shape) {
-            PaperShape.Circle, PaperShape.Block, PaperShape.Arch -> RectF(face)
-            PaperShape.Quarter -> RectF(face.left, face.bottom - h * 1.21f, face.left + w * 1.21f, face.bottom)
-            PaperShape.Half -> {
-                val side = w * (1.16f - 1f) / 2f
-                RectF(face.left - side, face.bottom - h * 1.16f, face.right + side, face.bottom)
-            }
-            PaperShape.Triangle -> RectF(face.left, face.bottom - h * 1.71f, face.left + w * 1.71f, face.bottom)
-        }
-    }
-
-    /**
-     * Draws one of Haho's six cut-paper shapes as a 100% opaque cover.
-     * Arch is a solid dome (zero hollow cutout so no face features leak through).
-     * Circle automatically alternates with Block on odd indices so two circles never sit side-by-side.
-     */
-    private fun drawPaperShape(canvas: Canvas, face: RectF, requested: PaperShape, index: Int) {
-        val color = PAPER_COLORS[index.mod(PAPER_COLORS.size)]
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-        val shape = if (requested == PaperShape.Circle && index % 2 == 1) PaperShape.Block else requested
-        val r = paperBounds(face, shape)
-        val w = r.width()
-        val h = r.height()
-        when (shape) {
-            PaperShape.Circle -> canvas.drawOval(r, paint)
-            PaperShape.Block -> {
-                val cr = min(w, h) * 0.14f
-                canvas.drawRoundRect(r, cr, cr, paint)
-            }
-            PaperShape.Arch -> {
-                val path = Path().apply {
-                    val archH = min(h, w) * 0.5f
-                    moveTo(r.left, r.bottom)
-                    lineTo(r.left, r.top + archH)
-                    arcTo(RectF(r.left, r.top, r.right, r.top + archH * 2f), 180f, 180f, false)
-                    lineTo(r.right, r.bottom)
-                    close()
-                }
-                canvas.drawPath(path, paint)
-            }
-            PaperShape.Quarter -> {
-                val path = Path().apply {
-                    moveTo(r.left, r.top)
-                    arcTo(RectF(r.left - w, r.top, r.right, r.bottom + h), -90f, 90f, false)
-                    lineTo(r.left, r.bottom)
-                    close()
-                }
-                canvas.drawPath(path, paint)
-            }
-            PaperShape.Half -> {
-                val path = Path().apply {
-                    moveTo(r.left, r.bottom)
-                    arcTo(RectF(r.left, r.top, r.right, r.bottom + h), 180f, 180f, false)
-                    close()
-                }
-                canvas.drawPath(path, paint)
-            }
-            PaperShape.Triangle -> {
-                val path = Path().apply {
-                    moveTo(r.left, r.top)
-                    lineTo(r.right, r.bottom)
-                    lineTo(r.left, r.bottom)
-                    close()
-                }
-                canvas.drawPath(path, paint)
-            }
-        }
-    }
 
     private fun drawShape(canvas: Canvas, area: Area, paint: Paint) = drawShape(canvas, area.shape, area.bounds, paint)
 
