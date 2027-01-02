@@ -99,6 +99,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -665,24 +666,25 @@ fun HahoChoice(
                 this.selected = selected
                 role = Role.RadioButton
             }
-            .padding(start = 12.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+            // The room for the check (16 and 6 of space) is kept in both states, so the width does not
+            // change. Without a check, half of it goes to each side and the word stays in the middle.
+            .padding(horizontal = if (selected) 14.dp else 25.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
-        Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
-            if (selected) {
-                Icon(
-                    imageVector = HahoIcons.Check,
-                    contentDescription = null,
-                    tint = fg,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+        if (selected) {
+            Icon(
+                imageVector = HahoIcons.Check,
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(16.dp),
+            )
         }
         Text(
             text = text,
             style = Haho.type.buttonSmall,
             color = fg,
+            textAlign = TextAlign.Center,
         )
     }
 }
