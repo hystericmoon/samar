@@ -6,174 +6,197 @@ The source of truth for how samar should look and behave.
 
 **samar** is an Android app (Kotlin, Jetpack Compose) that blurs faces in a photo, fully on-device. No server, no uploads, no analytics.
 
-- Tagline: "Blur faces before you share."
-- Trust line: "Everything stays on your phone."
+- Headline: "Hide faces before you share."
+- Trust line: "Everything stays on this phone."
 - Name: "samar" is Indonesian for faint, indistinct, hard to make out. Always lowercase.
-- Face detection: ML Kit Face Detection, with the model bundled in the app (no download from Google Play services).
+- Face detection: ML Kit Face Detection in accurate mode, with the model bundled in the app (no download from Google Play services). The smallest face it looks for is 5% of the photo's width.
 - App ID: `app.samar`. Runs on Android 8.0 and newer (minSdk 26). Compiled against and targeting Android SDK 37.
-- Internet is used only to check GitHub for samar updates (once a day, can be turned off in About) and download them. Photos never leave the phone. ML Kit's logging backend is removed so it can't upload.
+- Test builds are a separate app, "samar dev" (`app.samar.dev`), next to the real one.
+- Internet is used only to check GitHub for samar updates and download them. Photos never leave the phone. ML Kit's logging backend is removed so it can't upload.
+- Ways in: "Choose photo", "Batch" (up to 20 photos), and sharing one or more images to samar from another app.
 
 ## Effects
 
 Five effects, plus one intensity slider (0 to 100%, default 70%) that controls strength.
 
-| Effect | What it looks like |
+| Effect (label) | What it looks like |
 |---|---|
-| Gaussian | Soft blur |
-| Glass | Frosted blur with a light white tint (no outline) |
-| Smear | A long-exposure "head shake": the head streaks sideways in fine speed lines, with two faint ghost positions, and the streak tails run a little past the head into the background (see docs/readme/smear.png) |
-| Pixelate | Blocky mosaic |
-| Solid | Flat dark fill |
+| Gaussian ("Blur") | Soft blur |
+| Glass ("Glass") | Frosted blur with a light white tint (no outline) |
+| Smear ("Smear") | A long-exposure "head shake": the head streaks sideways in fine speed lines, with two faint ghost positions, and the streak tails run a little past the head into the background (see docs/readme/smear.png) |
+| Pixelate ("Pixel") | Blocky mosaic |
+| Solid ("Solid") | Flat fill |
 
 Notes:
 
-- Smear: use an AGSL shader on Android 13+ and a CPU version with the same recipe on older phones. Show a one-line note when Smear is selected: it is a stylistic effect and hides identity less reliably than Solid or Pixelate.
-- Mask each face with a slightly padded ellipse (about 20% larger than the detected box) so hairline and ears are covered.
-- Soft edges: every effect except Solid fades out over about 15% of the face's size just outside the area, so it blends into hair and skin. Inside the area it stays fully opaque.
-- Smear has its own edge: streaks carry only the head's colours (the background is never dragged in), cover the hair a little above the face box, and fade out softly. The face is fully covered except across the outer padding rim, where it eases off so no oval outline shows. Streak length 50–140% and tails 30–55% of the face width, from 0 to 100% intensity; slightly darker than the original.
+- Smear: an AGSL shader on Android 13+ and a CPU version with the same recipe on older phones.
+- Smear is a stylistic effect and hides identity less reliably than Solid or Pixelate. In the editor, choosing it shows the note "Smear is stylistic. Solid or Pixel hide identity more reliably."
+- Each detected face gets a slightly padded ellipse (about 20% larger than the detected box) so hairline and ears are covered.
+- Soft edges: Gaussian, Glass and Pixelate fade out over about 15% of the face's size just outside the area, so they blend into hair and skin. Inside the area they stay fully opaque.
+- Smear has its own edge: streaks carry only the head's colours (the background is never dragged in), cover the hair a little above the face box, and fade out softly. The face is fully covered except across the outer padding rim, where it eases off so no oval outline shows. Streak length 50 to 140% and tails 30 to 55% of the face width, from 0 to 100% intensity; slightly darker than the original.
 - Rotate the image by its EXIF orientation before detection, or boxes will be misaligned on portrait photos.
 - Use a downscaled copy for the live preview (1600px long edge). Run the full-resolution pass only on export.
 - Strength scales with each face's size, so the saved photo looks the same as the preview.
-- Solid is always a full, opaque cover with a hard edge (no soft fade). When Solid is selected, the intensity slider is replaced by a Colour row ("Always full"): Charcoal #22252B (default), Black, White, Navy #1F06AC, Neon #E3EF4F. 48dp targets, the chosen one gets an emphasis ring and a check. Saved with the photo in Recent and undoable.
-- Smear note text: "Smear is a stylistic effect. Solid or Pixelate hide identity more reliably."
+- Solid is always a full, opaque cover with a hard edge (no soft fade). When Solid is selected, the intensity slider is replaced by a "Fill colour" row marked "Always full". The chosen one gets a ring. The colour is saved with the photo in Recent and can be undone.
+
+Solid colours are part of the saved photo, so they are samar's own and do not follow the theme:
+
+| Name | Value |
+|---|---|
+| Charcoal (default) | #22252B |
+| Night | #170C3B |
+| Off-white | #F6F6F8 |
+| Deep violet | #4A3591 |
+| Lime | #D1FF3C |
+
+### Presets
+
+| Chip on Home | Effect |
+|---|---|
+| Default · Blur (chosen at start) | Blur, 70% |
+| Story · Smear | Smear, 75% |
+| Public · Solid | Solid, Night |
+
+The chosen preset sets the effect for the next photo, batch or shared image. A photo reopened from Recent keeps its own saved edits.
 
 ## Screens
 
 ### 1. Home
 
-- Top bar: logo mark plus the wordmark "samar" on the left, Settings on the right. No light/dark button here: two round buttons side by side look like eyes, and the choice has one place, Settings.
-- Hero: a 196dp circular animation of a soft-3D "clay" person, drawn in code (HeroAnimation, ClayPerson). It loops in about 5 seconds:
-  1. The person glances left and right, then holds still.
-  2. A face box draws itself and a check badge pops in at its top-right corner.
-  3. The blur sweeps across the face.
-  4. A banded slit-scan wipe (six bands sliding sideways, with thin accent-tint gaps) brings back the clear face.
-  - Each loop uses the next effect: Gaussian, Glass, Smear, Pixelate, Solid. The blurred faces are made once with the app's real effect code.
-  - It pauses while the app is in the background. With Android's "Remove animations" setting on, it shows one still frame (detected and blurred).
-  - It is decorative and hidden from TalkBack.
-- Headline "Blur faces before you share." and the trust line below it, centered.
-- "Recent" section: heading, a "See all" button, and a 3-column photo grid with 4dp gaps and 6dp corner radius. It shows the latest six. Tapping a photo reopens it in the editor.
+- Top bar: logo badge plus the wordmark "samar" on the left, Settings on the right. No light/dark button here: two round buttons side by side look like eyes, and the choice has one place, Settings.
+- Headline "Hide faces before you share." and the trust line below it, left-aligned.
+- The update banner, only when there is a newer version (see Updates).
+- A dark card with a top-right corner light (the only gradient): "Offline model ready", a "Share to blur" label, a cut-paper drawing of a face under three bars with a check badge, then "Faces, ready offline" and "Pick a photo or share straight from WhatsApp." It is a still picture.
+- "Presets" (with "One tap"): a scrolling row of the three chips.
+- "Recent": heading, "See all", and the latest three saves side by side. Each shows its thumbnail, the number of faces hidden and the effect. Tapping one reopens it in the editor.
   - Empty state: an outlined box that says "Photos you save will show up here." "See all" is hidden while the list is empty.
-- A pill "Choose photo" button docked at the bottom.
+- Docked at the bottom: "Choose photo" (main) and "Batch".
 
 ### 2. Editor
 
-- Top bar: back, title "Edit photo", undo.
-- Photo preview. Each detected face has a box and a toggle (check = blurred, plus = not blurred). Tap to switch.
-- An eye button on the photo shows the original when tapped (tap to toggle, not press-and-hold). It is a dark circle with a faint light ring, so it shows on any background.
-- Zoom: pinch or double-tap (up to 3x), and drag to pan while zoomed. Face boxes follow the zoom, but toggles stay full size (48dp targets). Zoom is kept while editing and resets only for a new photo.
-- Tapping the face box opens it in the placement screen ("Adjust blur area", button "Update blur") to make that blur bigger or smaller, move it, or switch Ellipse/Rectangle. Updating also turns its blur on. While adjusting, the photo behind the shape is shown without that face's old blur. TalkBack: the toggle has an "Adjust blur area" action.
-- A Preview button (corner-brackets icon, glass, next to the eye) hides all boxes and toggles to show the clean result; tap again to bring them back.
-- Face boxes use 14dp corners, at most a quarter of the box size, so small faces still read as boxes.
-- Bottom sheet (28dp top corners):
-  - Row: a two-line face count on the left and an "Add missed face" glass chip on the right.
-    - Strong line "3 faces" (16, bold), quiet line under it (13, muted): "2 blurred · 1 visible", "All blurred", or "None blurred". With no faces: "No faces found" / "Use Add missed face to blur one."
-    - TalkBack reads one announcement: "3 faces found, 2 blurred".
-  - "Select faces" with an Auto / Manual switch (48dp tall, remembered). Auto: every face found is blurred. Manual: faces are found but none blurred; the quiet line reads "Tap ＋ on a face to blur it". Switching sets all detected faces at once (undoable); added areas are never changed.
-  - Horizontally scrolling row of circular effect swatches with labels. Each swatch is the soft-3D clay person from the Home hero, with the real effect applied to its face and a glass-marble sheen. The selected swatch has an accent ring; when chosen it pops up slightly (spring, about 6%) and the person glances left and right once (about 0.6 s). No motion with "Remove animations" on. The row scrolls, so the last swatch is partly visible as a cue.
-  - Intensity slider with a percentage.
-  - Pill "Export" button.
+- Top bar: Back, a title with a second line under it, "Undo", and an "Original" button.
+  - Title: "Finding faces…", "No faces found" or "2 hidden". Second line: file name and zoom, for example "1.0×".
+  - "Original" shows the photo without the effect (tap to toggle, not press-and-hold). The face marks hide while it is on.
+- Face marks: corner brackets around each face or area, and a toggle on its top-right corner. Hidden: lime brackets, solid line, check. Visible: off-white brackets, dashed line, plus. Tap the toggle to switch.
+- Zoom: pinch or double-tap (up to 3x; double-tap goes to 2.5x), and drag to pan while zoomed. Marks follow the zoom, but toggles stay full size. Zoom is kept while editing and resets for a new photo.
+- Tapping inside a face's box opens it in the placement screen ("Adjust blur area") to make that blur bigger or smaller, move it, or switch Ellipse/Rectangle. TalkBack: the toggle has an "Adjust blur area" action.
+- Long-pressing an empty spot on the photo adds a blur area there (can be undone).
+- Bottom sheet:
+  - Row: a "Style" / "Detect (3)" switch, "+ Add" (opens Add missed face) and "Marks" (shows or hides all marks, to check the clean result).
+  - Style: five effect tiles with labels, then the intensity slider with a percentage, or the Fill colour row for Solid, then the Smear note for Smear. The tiles for Blur, Glass, Smear and Pixel show the real effect on a crop of the first face (or the middle of the photo). The Solid tile is a drawing. The chosen tile has a ring.
+  - Detect: an Auto / Manual switch (remembered), "Hide all" or "Show all", and a list with each face's crop, "Face 1" or "Area 2", "Hidden" or "Visible", a toggle and "Adjust". With no faces: "No faces found. Long-press the photo or tap + Add to blur any area."
+  - "Export" button, off until face finding is done.
+- Auto: every face found is blurred. Manual: faces are found but none blurred. Switching sets all detected faces at once (can be undone); added areas are not changed.
+- If the photo can't be opened: "Couldn't open this photo." For a Recent photo: "The original photo isn't available anymore. It may have been deleted or moved."
+
+#### Batch
+
+- The picker takes up to 20 photos; with one photo it opens the normal editor. Sharing several images to samar opens the first 20 as a batch.
+- The title is "Batch · 5 photos", the second line says how many faces are blurred on the current photo, and a strip of thumbnails switches between photos. Each has a dot: lime, or butter when nothing on it is blurred.
+- "Apply to all" at the end of the strip copies the effect, strength and fill colour to the other photos. Faces stay as they are on each photo.
+- The button says "Export 5 photos". A photo that was never opened gets its faces found when saving, and follows Auto / Manual.
 
 ### 3. Add missed face
 
-- The photo with a draggable, resizable ellipse (or rectangle) the user places over a face the detector missed.
-- Four resize handles. The visible handle is small, but each needs a 48dp touch target.
-- Hint: "Drag to move, pinch to resize".
-- Segmented control: Ellipse / Rectangle.
-- Buttons: Cancel, Add blur. The new area uses the current effect and intensity.
-- The shape starts where the user was looking in the editor, at the same zoom, and shows the current effect live inside it.
+- Also used to adjust an existing blur. Title "Add blur area" or "Adjust blur area", "Drag shape · pull handles" under it, Close, and "Reset" (back to the start position).
+- The photo with an ellipse (or rectangle) the user places over a face the detector missed. The photo outside the shape is dimmed.
+- Four resize handles. The visible handle is small, but its touch area reaches 24dp around it.
+- A line under the photo: the area's size in pixels and the zoom.
+- Bottom sheet: "Shape" ("Covers hair & ears"), Ellipse / Rectangle, Cancel, and "Add blur" or "Update blur". A new area uses the current effect and intensity. Updating also turns its blur on.
+- A new shape starts where the user was looking in the editor, at the same zoom, and shows the current effect live inside it. While adjusting, the photo behind the shape is shown without that face's old blur.
 - Gestures depend on where the first finger lands:
   - On the shape: drag moves it and pinch resizes it.
   - On a handle: stretches that one side. A handle wins only when the finger is closer to it than to the shape's centre.
   - Anywhere else: pans and zooms the photo.
-- TalkBack: the shape is one element ("Blur area, ellipse") with actions Move up/down/left/right, Make larger, Make smaller.
-- Added areas count as faces in "9 faces, 9 blurred" and can be undone.
+- TalkBack: the shape is one element ("Blur area, ellipse") with actions Move up, Move down, Move left, Move right, Make larger, Make smaller.
+- Added areas count in "9 hidden" and can be undone.
 
 ### 4. Export
 
-- Result preview with a Before / After toggle.
-- Zoom on the preview, same as the editor: pinch or double-tap (up to 3x), drag to pan. Before and After share the zoom, so switching compares the same spot. Leaving Export resets it.
-  - When zoomed, a 48dp smoky glass button in the photo's bottom-right corner ("Zoom out to fit") goes back to the whole photo.
-  - TalkBack: the photo has Zoom in and Zoom out to fit actions.
-  - Hint, only when needed: if a hidden face shows narrower than 56dp in the preview, a smoky glass chip in the photo's bottom-left says "Pinch to check small faces". It goes away while zoomed and for the rest of the visit once the person has zoomed. TalkBack reads "Some faces are small. Use the Zoom in action to check them."
-- Two switches:
-  - "Remove location and camera info" (on by default). Strip EXIF and GPS from the saved copy.
+- Top bar: Back (to the editor), "Export" with the file name (or "5 photos queued"), and "Done". Done goes to Home.
+  - If the current edits were never saved or shared, Done first asks: "Leave without saving? Your edits to this photo will be lost." (Keep editing / Leave).
+- Result preview with a Before / After bar to drag (or tap). "Drag bar to compare", and "Original res" or "2048 px max". No zoom here.
+  - TalkBack: one adjustable control, "Before and after comparison", with "50% before, 50% after". Arrow keys move it 5% at a time.
+- Warnings, only when needed: "Location and camera info are kept. Turn stripping on before posting publicly." or, for a single photo, "1 face is still visible. Go back if you want to hide everyone."
+- One card: a summary ("2 hidden · Blur 70%", "Solid full", "No exif" or "Exif kept") and two switches:
+  - "Remove location & camera info" (on by default). Strips GPS and EXIF from the saved copy.
   - "Keep original resolution" (on by default).
-- Buttons: "Save to gallery" (primary), "Share" (outlined).
-- Top bar: back (to the editor) on the left, "Done" on the right. Done goes to Home.
-  - If the current edits were never saved or shared, Done first asks: "Leave without saving? Your edits to this photo will be lost." (Leave / Keep editing).
-- Saved photos go to Pictures/samar as JPEG (quality 92). Android 8–9 ask for storage permission the first time. Newer versions need none.
-- Share passes a private temporary copy to the share sheet. Nothing goes over the network.
-- "Keep original resolution" on: up to 8192px long edge. Off: 2048px.
-- Android's JPEG encoder writes no metadata, so stripping is automatic. With the switch off, date and camera tags are copied back. Location usually can't be, because the photo picker hides it from apps.
+  - The switches stay as set while the app is open.
+- Buttons: "Share" (outlined) and "Save photo" (main; "Save all 5" for a batch, with "Saving 2/5" while it works). After saving it says "Saved", and a toast "Saved to Pictures/samar" offers "Done".
+- A failure shows "Couldn't export this photo. Try again."
+- Saved photos go to Pictures/samar as JPEG (quality 92). Android 8 and 9 ask for storage permission the first time. Newer versions need none.
+- Share passes a private temporary copy to the share sheet. Nothing goes over the network. Old temporary copies (over an hour) are removed at the next export.
+- "Keep original resolution" on: up to 8192px long edge. Off: 2048px. If memory runs out, half of that.
+- Android's JPEG encoder writes no metadata, so stripping is automatic. With the switch off, date, camera and location tags are copied back when the original gives them (the photo picker usually hides location from apps).
+
+### Quick share (one image shared to samar)
+
+- A bottom sheet opens over a dimmed background. Tapping outside or Back closes it.
+- Header: logo badge, then "Finding faces…", "2 hidden · Ready", "No faces found" ("Tap Edit to hide something yourself.") or "Couldn't check this photo" ("Close this and share it again."). The title is announced when it changes. "Original" and "Edit" sit beside it.
+- Every face found is hidden, even when the setting is Manual.
+- Preview of the whole photo, never cropped, with face marks. Pinch or double-tap zooms. "Edit" opens the full editor with the same edits and zoom.
+- TalkBack on the photo: "Your photo, 2 faces hidden" or "Your photo, nothing hidden".
+- Effect chips: Blur, Smear, Pixel, Solid (no Glass).
+- "GPS & EXIF stripped" and "No gallery copy". Location and camera info are always removed here, whatever the Export switch says.
+- The button says "Send blurred photo", "Send without hiding" (no faces) or "Preparing…", and is off until the photo has been checked. Sending opens the share sheet and closes samar's sheet.
+
+### Recent screen
+
+- "See all" opens it: "Recent", "3 saved locally", and "Edit".
+- A 2-column grid. Each card has the thumbnail, "2 hidden", the effect and the date saved. When more than one effect is in the list, chips filter by effect.
+- In edit mode each photo gets a × button ("Remove from Recent"), with "Removing photos here keeps the saved copies in your gallery." and "Clear all" at the bottom. Clear all asks first: "Clear Recent?"
+- Empty: "No saved photos yet", "Photos you save stay listed here so you can adjust them later." and "Back to Home".
+
+### Settings
+
+- Title "Settings" with the version under it.
+- Appearance: System, Light, Night.
+- Default selection: Auto, Manual (the same choice as in the editor).
+- Updates (see Updates).
+- Privacy: Photos "Stay on device", Face model "Bundled offline", Analytics "None", Location "Stripped on save".
+- Open-source notices: fonts and libraries; tap one to read its licence. The library list is filled in release builds.
+- "Made by Haho Studio".
 
 ## Recent photos
 
-When the user saves a photo, keep a small local list (thumbnail plus effect used) for the Recent grid. Store it only on the device. Provide a way to delete items.
+When the user saves a photo, samar keeps a small local list for the Recent strip and screen. It is stored only on the device. Sharing alone adds nothing.
 
-- Up to 30 entries. Each stores a 480px thumbnail of the blurred result (never the original) and the edits: blur areas relative to photo size, effect and intensity. Saving the same photo again replaces its entry.
+- Up to 30 entries, newest first. Each stores a 480px thumbnail of the blurred preview and the edits: blur areas relative to photo size, which are hidden, effect, intensity and fill colour. Saving the same photo again replaces its entry. A batch save adds every photo.
 - Reopening opens the original photo with the edits restored, without re-detecting. samar keeps read access to originals that are in Recent and gives it back when they're removed. If the original is gone, the editor says so.
-- "See all" opens a full Recent screen with an "Edit" button. In edit mode each photo gets a × button, plus "Clear all" with a confirmation ("Clear Recent?").
 - Removing from Recent never deletes the saved copy in the gallery, and the screen says so.
+- An entry saved with the old Shapes effect reopens as Solid.
 
 ## Theme (light and dark)
 
 - Follow the system setting by default.
 - Settings, under Appearance, overrides it (System, Light, Night), and the choice is remembered.
-- Photos are never recolored by the theme.
+- Photos are never recoloured by the theme.
 
-| Token | Light | Dark |
-|---|---|---|
-| background | #F2F2F6 | #121118 |
-| surface | #FFFFFF | #1C1B25 |
-| text | #15141C | #F3F2F8 |
-| muted text | #55536A | #A9A6BF |
-| outline | #8C89A3 | #6F6C86 |
-| divider | #DEDCE8 | #2C2A38 |
-| accent | #1F06AC (Navy) | #5882E8 (Cornflower) |
-| accent tint | #E4E1F7 | #1E2550 |
-| text on accent | #FFFFFF | #0B0A24 |
+## Colour
 
-Palette (from the user's reference): Navy #1F06AC, Royal #0F42C0, Cornflower #5882E8, Neon #E3EF4F.
-
-Photo overlays (face boxes, face toggles, the blur-area shape and its handles, the Home hero's box and badge) use Neon #E3EF4F with Navy marks and a dark halo, in both themes. Neon on a white photo is only 1.26:1, so the halo is what keeps 3:1.
-
-Photo placeholder colors used in the design (for previews and empty states only): #C9D6D3, #BFD0CE.
+- samar uses the Haho design system (haho-design-system), in its Studio colours. The values are generated into `HahoColors.kt` and the two `haho_colors.xml`, and come here by pull request; `design/haho-version.json` records the commit. Do not edit those files or copy their values elsewhere. Screens use the roles in `Color.kt` (ground, surface, ink, line, action and so on).
+- Marks over photos are the same in light and dark: lime or off-white on a night edge.
+- samar's own colours: the Solid fill colours (see Effects), and the thumbnail placeholder while it loads (#C9D6D3).
 
 ## Type
 
-- **Bricolage Grotesque**: headings, wordmark. Weights 600 to 800, tight letter spacing (about -2% to -3% on large sizes).
-- **Instrument Sans**: all interface text. Weights 500 to 700.
-- Both are Google Fonts, bundled in the app (static TTFs, about 390 KB), so they work offline and need no network.
-- Both are under the SIL Open Font License, which must ship with the app (release prep).
+- **Mona Sans**: headings, wordmark, buttons.
+- **Inter**: interface and body text.
+- **JetBrains Mono**: numbers, file names and other data.
+- All three are variable fonts bundled in the app, so they work offline. Each is under the SIL Open Font License, which ships with the app and can be read in Settings.
 
-Sizes used: wordmark 26, hero headline 34, screen titles 19, section headings 18, body 14 to 15, labels 13, buttons 16 to 17.
-
-## Glass look (2026-10-20, from design/glass-concept*.png)
-
-- Backgrounds: a vertical fade with a soft cornflower glow at the top-left (`samarBackdrop`). Dark: #0E1240 → #090B2A. Light: #F4F6FD → #E9EDF9.
-- Panels (`glassCard`): frosted glass (white 6% in dark, 72% in light), soft top rim, 1dp hairline edge. Sheets (`glassSheet`) are translucent navy (dark) / milky white (light).
-- Main buttons: cornflower → navy gradient glass, white text, soft glow.
-- `emphasis` colour for numbers and the selected swatch: Neon #E3EF4F in dark, Navy #1F06AC in light.
-- Home: logo chip (Neon mark on a Navy disc + "samar") on the left; round glass Theme (sun/moon) and About (ⓘ) buttons on the right. Hero animation 150dp, headline left-aligned, a "Start with" card that follows the editor's Auto / Manual choice (the switch itself lives only in the editor), Choose photo, then Recent: the latest save as a neon card ("3 faces hidden"), then up to three thumbnails.
-- Editor: title in a glass pill with the file name above it; effect swatches are 56dp rounded squares (18dp corners) with a glowing ring.
-- Export: Before / After at the top, settings in a glass card, and a bottom dock with "N faces hidden", Save and Share.
+Sizes used (sp): hero headline 34, dialog titles 22, wordmark 21, card titles 18, screen and section titles 17, buttons 15.5 and 13.5, body 15 and 14, captions and data 12 and 12.5. Nothing is smaller than 12.
 
 ## Shape
 
-- Pill buttons (fully rounded).
-- Liquid glass on every button and switch (Glass.kt, `liquidGlass`), drawn in code so it looks the same on Android 8 and 16 (no background blur):
-  - Accent glass (main actions: Choose photo, Export, Save to gallery, Add blur, selected segment, theme knob): translucent accent body, light falling in from the top edge, light bouncing back along the bottom edge, a bright inner rim and a soft shadow that falls below.
-  - Clear glass (Share, Cancel, Clear all, top-bar Back/Undo/Close circles, segmented and switch tracks, slider handle, Add missed face chip): frosted white body with a 1dp outline edge kept at 3:1.
-  - Over photos: smoky glass for the eye button, frosted glass for the "not blurred" face toggle, accent glass for "blurred". Solid edges keep them at 3:1 on any photo.
-  - Pressed: squishes about 3.5% with a spring and brightens.
-  - Switches (theme switch, Export switches): the knob stretches like a droplet while it slides, then springs back.
-- 28dp top corners on bottom sheets.
-- Circular effect swatches (56dp circle in a 72dp slot, selected ring 3dp surface gap plus 3dp accent).
-- 6dp corners on photo thumbnails.
+- Corners: 10, 16 (inner boxes), 24 (cards and main buttons), 32 (dialogs and the top of bottom sheets), and fully round for chips and switches.
+- Main buttons are flat and 52dp high. No glass.
+- Switches: a circle knob that rolls with a small spring.
+- Effect tiles: 52dp rounded squares.
 
 ## Logo
 
-The mark is called **Smear**: a solid circle whose top half streaks right and bottom half streaks left, like the Smear effect, leaving an s. It looks the same turned upside down. Build it as a vector drawable and as an adaptive app icon.
+The mark is called **Smear**: a solid circle whose top half streaks right and bottom half streaks left, like the Smear effect, leaving an s. It looks the same turned upside down. It is a vector drawable and an adaptive app icon.
 
 On a 96 x 96 grid:
 
@@ -188,45 +211,36 @@ On a 96 x 96 grid:
 
 - Bar ends and cut ends are fully round.
 - The bottom half is the top half rotated 180 degrees.
-- Use Full above 24dp, and Small at 24dp and under (Home badge, favicon).
-
-- App icon: Lime #D1FF3C mark on Night #170C3B.
+- Use Full above 24dp, and Small at 24dp and under.
+- App icon: lime mark on night, in light and dark.
 - Themed (monochrome) icon: the mark in a single color.
-- Dark variant: same as light (Lime on Night).
-- In the Home top bar, the mark sits in a 30dp rounded-square badge next to the wordmark: Lime on Night in light, Night on Off-white in dark.
+- In the Home top bar, the mark sits in a 30dp rounded-square badge next to the wordmark: lime on night in light, night on off-white in dark.
 
 ## Accessibility
 
-- 48dp minimum touch targets, including face toggles and resize handles.
-- A label on every control. Icon-only buttons get content descriptions (Back, Undo, Show original photo, Close).
-- TalkBack announcements for results, for example "3 faces found, 2 blurred". Give the slider a spoken value.
-- State is never shown by color alone (the face toggles use check vs plus, solid vs dashed outline).
+- Face toggles are 48dp, and resize handles have a 48dp touch area.
+- A label on every control. Icon-only buttons get content descriptions (Back, Close, Settings, Remove from Recent).
+- TalkBack: a face toggle is a checkbox, "Face 1", "Hidden" or "Visible". The slider says "Intensity", "70 percent". Fill colours are read by name. The Smear note and update messages are announced when they appear.
+- On photos, state is never shown by color alone: check or plus, solid or dashed line.
 - Text contrast at least 4.5:1 in both themes. Non-text outlines at least 3:1.
-- Make sure the scrolling effect row is reachable and readable with TalkBack.
 
 ## Privacy
 
 - Everything runs on the device.
 - Strip EXIF and GPS from exported photos by default.
+- The app's data is left out of Android backup.
 - Do not add analytics or network calls without asking me. (Approved 2026-10-20: the GitHub update check.)
 
 ## Updates
 
-- "About samar" (link at the bottom of Home): version, "Check for updates automatically" switch (on by default), Check for updates button with a status line, then the open-source notices.
-- Automatic check at most once a day on launch. When a newer release is found, Home shows a glass "Update available" banner above Recent with an Update button and download progress.
+- In Settings: a status badge, the version, "Check automatically" ("Once a day from GitHub. Nothing else is sent.", on by default), and "Check now" or "Update to 2.3" with a status line. A test build says it doesn't check for updates.
+- Automatic check at most once a day on launch. When a newer release is found, Home shows a banner above the dark card with an "Update" button, then the download progress.
 - The APK is verified (package app.samar, higher versionCode, same signing certificate) before Android's installer opens. Android 8+ first asks the user to allow samar to install apps.
+- A copy signed with another key can't update itself. samar says so and offers to open the release on GitHub.
 
-## Build order
+## Planned (not built yet)
 
-Stop after each step so I can run it. Steps 1–7 are done and tested on a Galaxy A55 (Android 16).
+The plans are in haho-design-system, in `plan/`.
 
-1. Theme (light and dark), fonts, and the logo and app icon.
-2. Home (Recent can be empty at first).
-3. Editor with face detection and Gaussian only.
-4. The other four effects, including the Smear shader.
-5. Add missed face.
-6. Export, with EXIF stripping.
-7. Recent photos.
-8. Release prep: license notices, release build and signing, older-Android and TalkBack checks.
-
-Added along the way: editor zoom, the Done button on Export, and the animated soft-3D hero.
+1. Move to the shared library haho-compose, with no visible change (`antigravity-3-samar.md`).
+2. Then a theme picker in Settings with ten themes, Studio as samar's own (`antigravity-4-theme-picker.md`).
