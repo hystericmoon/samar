@@ -14,8 +14,8 @@ android {
         applicationId = "app.samar"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "2.4"
+        versionCode = 10
+        versionName = "2.5"
     }
 
     // The upload key lives outside the project (~/samar-keys), never in this folder.
