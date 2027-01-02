@@ -48,9 +48,13 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
 
+/** The colour theme of the pictures. Change it here to render them again in another one. */
+private val PICTURE_THEME = HahoThemeId.Studio
+
 /**
  * Makes the pictures for the README and the website from the real screens.
  * Does nothing unless `-Dsamar.captureDir=<dir>` is set.
+ * The photo, `friends.jpg`, was made with AI: the people in it are not real.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -70,42 +74,59 @@ class SamarStorePicturesTest {
         (field.get(target) as MutableState<Any?>).value = value
     }
 
-    /** Four people whose faces are already blurred in the file itself. */
     private fun samplePhoto(): Bitmap =
-        javaClass.getResourceAsStream("/sample_group.jpg")!!.use { BitmapFactory.decodeStream(it)!! }
+        javaClass.getResourceAsStream("/friends.jpg")!!.use { BitmapFactory.decodeStream(it)!! }
 
-    private fun makeVm(photo: Bitmap): EditorViewModel {
+    /** The three faces in `friends.jpg`, in its pixels, wide enough to leave no feature showing. */
+    private fun sampleFaces(): List<FaceRegion> = listOf(
+        RectF(282f, 272f, 514f, 528f),
+        RectF(690f, 294f, 914f, 558f),
+        RectF(1112f, 268f, 1339f, 534f),
+    ).mapIndexed { i, r -> FaceRegion(i + 1, r, blurred = true, shape = RegionShape.Ellipse) }
+
+    private fun hide(photo: Bitmap, faces: List<FaceRegion>, effect: Effect): Bitmap =
+        runBlocking { EffectRenderer.render(photo, faces, effect, 0.7f) }
+
+    private fun makeVm(photo: Bitmap, faces: List<FaceRegion>): EditorViewModel {
         val vm = EditorViewModel(ApplicationProvider.getApplicationContext<Application>())
-        val faces = listOf(
-            RectF(52f, 100f, 118f, 181f),
-            RectF(190f, 137f, 258f, 209f),
-            RectF(345f, 83f, 423f, 165f),
-            RectF(508f, 123f, 572f, 201f),
-        ).mapIndexed { i, r -> FaceRegion(i + 1, r, blurred = true, shape = RegionShape.Ellipse) }
-        val rendered = runBlocking { EffectRenderer.render(photo, faces, Effect.Gaussian, 0.7f) }
         setState(vm, "base", photo)
-        setState(vm, "rendered", rendered)
-        setState(vm, "fileName", "sea_four.jpg")
+        setState(vm, "rendered", hide(photo, faces, Effect.Gaussian))
+        setState(vm, "fileName", "friends.jpg")
         setState(vm, "faces", faces)
         setState(vm, "effect", Effect.Gaussian)
         setState(vm, "intensity", 0.7f)
         return vm
     }
 
-    /** Recent thumbnails: 4:3 crops of the same photo. */
-    private fun recentPhotos(photo: Bitmap): List<RecentPhoto> {
+    /** Recent thumbnails: three 4:3 crops of the photo, with its faces already hidden. */
+    private fun recentPhotos(photo: Bitmap, faces: List<FaceRegion>): List<RecentPhoto> {
+        val hidden = hide(photo, faces, Effect.Gaussian)
         val dir = File(ApplicationProvider.getApplicationContext<Application>().cacheDir, "pictures")
         dir.mkdirs()
-        fun thumb(name: String, x: Int, y: Int, w: Int): File = File(dir, "$name.png").also { file ->
-            FileOutputStream(file).use {
-                Bitmap.createBitmap(photo, x, y, w, w * 3 / 4).compress(Bitmap.CompressFormat.PNG, 100, it)
-            }
-        }
-        return listOf(
-            RecentPhoto("1", "Blur", "saved 2 Jan", thumb("one", 0, 60, 320), facesHidden = 2),
-            RecentPhoto("2", "Blur", "saved 1 Jan", thumb("two", 280, 50, 260), facesHidden = 1),
-            RecentPhoto("3", "Blur", "saved 1 Jan", thumb("three", 360, 75, 240), facesHidden = 2),
+        fun union(some: List<FaceRegion>) = RectF(some.first().bounds).apply { some.forEach { union(it.bounds) } }
+        val sorted = faces.sortedBy { it.bounds.centerX() }
+        val targets = listOf(
+            union(sorted),
+            union(listOf(sorted[sorted.size / 2])),
+            union(sorted.takeLast(2)),
         )
+        return targets.mapIndexed { i, target ->
+            // Room for caps and shoulders around the faces, kept inside the photo.
+            val w = maxOf(target.width() * 1.3f, target.height() * 2f * 4 / 3)
+                .toInt().coerceAtMost(minOf(photo.width, photo.height * 4 / 3))
+            val h = w * 3 / 4
+            val x = (target.centerX() - w / 2).toInt().coerceIn(0, photo.width - w)
+            val y = (target.centerY() - h / 2).toInt().coerceIn(0, photo.height - h)
+            val file = File(dir, "recent$i.png")
+            FileOutputStream(file).use {
+                Bitmap.createBitmap(hidden, x, y, w, h).compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+            val count = faces.count {
+                it.bounds.centerX() >= x && it.bounds.centerX() < x + w &&
+                    it.bounds.centerY() >= y && it.bounds.centerY() < y + h
+            }
+            RecentPhoto("${i + 1}", "Blur", if (i == 0) "saved 2 Jan" else "saved 1 Jan", file, facesHidden = count)
+        }
     }
 
     /** Settings shows the version of the installed app; the test build would add "-dev". */
@@ -129,14 +150,15 @@ class SamarStorePicturesTest {
         assumeTrue(captureDir != null)
         showReleaseVersion()
         val photo = samplePhoto()
-        val vm = makeVm(photo)
-        val recent = recentPhotos(photo)
+        val faces = sampleFaces()
+        val vm = makeVm(photo, faces)
+        val recent = recentPhotos(photo, faces)
         var screen by mutableStateOf("home")
         var mode by mutableStateOf(HahoMode.Dark)
 
         rule.setContent {
             CompositionLocalProvider(LocalHahoReduceMotion provides true) {
-                HahoTheme(theme = HahoThemeId.Studio, mode = mode) {
+                HahoTheme(theme = PICTURE_THEME, mode = mode) {
                     Box(Modifier.size(360.dp, 780.dp).testTag("root")) {
                         when (screen) {
                             "home" -> HomeScreen(
@@ -154,7 +176,7 @@ class SamarStorePicturesTest {
                             "settings" -> SettingsScreen(
                                 themeMode = ThemeMode.Dark,
                                 onThemeModeChange = {},
-                                appTheme = HahoThemeId.Studio,
+                                appTheme = PICTURE_THEME,
                                 onAppThemeChange = {},
                                 selectionMode = SelectionMode.Auto,
                                 onSelectionModeChange = {},
@@ -180,6 +202,59 @@ class SamarStorePicturesTest {
                 Thread.sleep(50)
             }
             saveCapture(name)
+        }
+    }
+
+    /** The website's pictures: Home in every theme, and the five effects on the photo. */
+    @Test
+    fun captureSitePictures() {
+        assumeTrue(captureDir != null)
+        val dir = captureDir!!
+        dir.mkdirs()
+        val photo = samplePhoto()
+        val faces = sampleFaces()
+        val recent = recentPhotos(photo, faces)
+        var theme by mutableStateOf(PICTURE_THEME)
+
+        rule.setContent {
+            CompositionLocalProvider(LocalHahoReduceMotion provides true) {
+                HahoTheme(theme = theme, mode = HahoMode.Dark) {
+                    Box(Modifier.size(360.dp, 780.dp).testTag("root")) {
+                        HomeScreen(
+                            activePreset = SamarPresets.default,
+                            onSelectPreset = {},
+                            recent = recent,
+                            onChoosePhoto = {},
+                            onChooseBatch = {},
+                            onOpenRecent = {},
+                            onSeeAll = {},
+                            onOpenSettings = {},
+                        )
+                    }
+                }
+            }
+        }
+
+        for (id in HahoThemeId.entries) {
+            rule.runOnUiThread { theme = id }
+            // The recent thumbnails are read on a background thread.
+            repeat(10) {
+                rule.waitForIdle()
+                Thread.sleep(50)
+            }
+            saveCapture("home-${id.name.lowercase()}")
+        }
+
+        for ((name, effect) in listOf(
+            "none" to null,
+            "blur" to Effect.Gaussian,
+            "glass" to Effect.Glass,
+            "smear" to Effect.Smear,
+            "pixel" to Effect.Pixelate,
+            "solid" to Effect.Solid,
+        )) {
+            val out = if (effect == null) photo else hide(photo, faces, effect)
+            FileOutputStream(File(dir, "three-$name.png")).use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 }
