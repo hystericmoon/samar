@@ -441,47 +441,100 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         }
         val opts = exportOptions
         val generation = batchGeneration
+        val store = app.samar.export.SamarBatchStore.forContext(getApplication())
+        val itemMap = items.associateBy { it.uri.toString() }
+        val batchJob = app.samar.export.SamarBatchJob(
+            id = "batch-$generation",
+            action = action,
+            items = items.mapIndexed { idx, item ->
+                app.samar.export.SamarBatchItem(
+                    id = idx + 1,
+                    uriString = item.uri.toString(),
+                    facesChecked = true,
+                )
+            },
+        )
         batchAction = action
         batchProgress = 0 to items.size
         exportStatus = if (action == BatchAction.Save) ExportStatus.Saving else ExportStatus.PreparingShare
         batchRunJob = viewModelScope.launch {
             val shared = mutableListOf<File>()
-            var done = 0
             var handedOver = false
             // A save that outlives its batch (closed meanwhile) must not touch the next one.
             fun sameBatch() = generation == batchGeneration
             try {
-                for (item in items) {
-                    val file = Exporter.renderToTempFile(
-                        getApplication(), item.uri, item.faces, item.previewWidth,
-                        item.effect, item.intensity, opts, item.solidColor,
-                    )
-                    if (action == BatchAction.Save) {
-                        Exporter.saveToGallery(getApplication(), file)
-                        file.delete()
-                        addBatchItemToRecent(item)
-                    } else {
-                        shared += file
-                    }
-                    done++
-                    if (sameBatch()) batchProgress = done to items.size
-                }
-                if (!sameBatch()) return@launch
                 if (action == BatchAction.Save) {
-                    exportStatus = ExportStatus.Saved
+                    val start = store.tryStart(batchJob)
+                    if (start != app.samar.export.SamarBatchStore.StartResult.Started) {
+                        if (sameBatch()) {
+                            batchFailure = batchFailureText(action, 0, items.size)
+                            exportStatus = ExportStatus.Failed
+                        }
+                        return@launch
+                    }
+                    val res = app.samar.export.SamarBatchRunner.run(
+                        store = store,
+                        onProgress = { d, total -> if (sameBatch()) batchProgress = d to total },
+                        exportOne = { entry ->
+                            val item = itemMap[entry.uriString] ?: error("missing_item")
+                            val file = Exporter.renderToTempFile(
+                                getApplication(), item.uri, item.faces, item.previewWidth,
+                                item.effect, item.intensity, opts, item.solidColor,
+                            )
+                            try {
+                                val saved = Exporter.saveToGallery(getApplication(), file)
+                                addBatchItemToRecent(item)
+                                saved.toString()
+                            } finally {
+                                file.delete()
+                            }
+                        },
+                    )
+                    if (!sameBatch()) return@launch
+                    when (res) {
+                        is app.samar.export.SamarBatchRunner.RunResult.Completed -> {
+                            store.clear()
+                            if (res.job.failed == 0) {
+                                exportStatus = ExportStatus.Saved
+                            } else {
+                                batchFailure = batchFailureText(action, res.job.done, res.job.total)
+                                exportStatus = ExportStatus.Failed
+                            }
+                            if (res.job.done > 0) exportedSinceEdit = true
+                        }
+                        is app.samar.export.SamarBatchRunner.RunResult.RefusedUnchecked -> {
+                            store.clear()
+                            batchFailure = batchFailureText(action, 0, items.size)
+                            exportStatus = ExportStatus.Failed
+                        }
+                        app.samar.export.SamarBatchRunner.RunResult.NoJob -> {
+                            exportStatus = ExportStatus.Idle
+                        }
+                    }
                 } else {
+                    var done = 0
+                    for (item in items) {
+                        val file = Exporter.renderToTempFile(
+                            getApplication(), item.uri, item.faces, item.previewWidth,
+                            item.effect, item.intensity, opts, item.solidColor,
+                        )
+                        shared += file
+                        done++
+                        if (sameBatch()) batchProgress = done to items.size
+                    }
+                    if (!sameBatch()) return@launch
                     batchShare = shared.map { Exporter.shareUri(getApplication(), it) }
                     handedOver = true
                     exportStatus = ExportStatus.Idle
+                    exportedSinceEdit = true
                 }
-                exportedSinceEdit = true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 currentCoroutineContext().ensureActive()
-                Log.w("samar", "Batch export failed", e)
+                Log.w("samar", "Batch export failed (${e::class.simpleName})")
                 if (sameBatch()) {
-                    batchFailure = batchFailureText(action, done, items.size)
+                    batchFailure = batchFailureText(action, batchProgress?.first ?: 0, items.size)
                     exportStatus = ExportStatus.Failed
                 }
             } finally {

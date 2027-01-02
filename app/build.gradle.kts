@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.exifinterface)
     // Bundled model: works offline, no download from Google Play services.
     implementation(libs.mlkit.face.detection)
