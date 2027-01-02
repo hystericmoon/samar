@@ -68,21 +68,26 @@ object Exporter {
             PhotoLoader.load(context, source, maxSide / 2)
         }
         val photo = if (full.isMutable) full else full.copy(Bitmap.Config.ARGB_8888, true).also { full.recycle() }
-
-        // Faces were found on the preview copy; scale them to this size.
-        val s = photo.width.toFloat() / previewWidth
-        val scaled = faces.map { f ->
-            f.copy(bounds = RectF(f.bounds.left * s, f.bounds.top * s, f.bounds.right * s, f.bounds.bottom * s))
-        }
-        EffectRenderer.renderInPlace(photo, scaled, effect, intensity, solidColor)
-
         val file = File(exportDir(context), exportFileName())
-        withContext(Dispatchers.IO) {
-            file.outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-            // Bitmap.compress writes no EXIF at all, so the file is already clean.
-            if (!options.removeMetadata) copyMetadata(context, source, file)
+        try {
+            // Faces were found on the preview copy; scale them to this size.
+            val s = photo.width.toFloat() / previewWidth
+            val scaled = faces.map { f ->
+                f.copy(bounds = RectF(f.bounds.left * s, f.bounds.top * s, f.bounds.right * s, f.bounds.bottom * s))
+            }
+            EffectRenderer.renderInPlace(photo, scaled, effect, intensity, solidColor)
+
+            withContext(Dispatchers.IO) {
+                file.outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+                // Bitmap.compress writes no EXIF at all, so the file is already clean.
+                if (!options.removeMetadata) copyMetadata(context, source, file)
+            }
+        } catch (t: Throwable) {
+            file.delete()
+            throw t
+        } finally {
+            if (!photo.isRecycled) photo.recycle()
         }
-        photo.recycle()
         file
     }
 
