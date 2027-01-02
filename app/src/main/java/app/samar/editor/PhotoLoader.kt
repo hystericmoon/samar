@@ -39,27 +39,36 @@ object PhotoLoader {
             var bitmap = resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, opts) }
                 ?: error("Could not decode image")
 
-            // Exact scale down to maxSide.
-            val long = max(bitmap.width, bitmap.height)
-            if (long > maxSide) {
-                val s = maxSide.toFloat() / long
-                bitmap = Bitmap.createScaledBitmap(
-                    bitmap, (bitmap.width * s).roundToInt(), (bitmap.height * s).roundToInt(), true,
-                )
-            }
-
-            val orientation = resolver.openInputStream(uri).use { stream ->
-                stream?.let {
-                    ExifInterface(it).getAttributeInt(
-                        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL,
+            try {
+                // Exact scale down to maxSide, recycling the intermediate copy immediately.
+                val long = max(bitmap.width, bitmap.height)
+                if (long > maxSide) {
+                    val s = maxSide.toFloat() / long
+                    val scaled = Bitmap.createScaledBitmap(
+                        bitmap, (bitmap.width * s).roundToInt(), (bitmap.height * s).roundToInt(), true,
                     )
+                    if (scaled !== bitmap) {
+                        bitmap.recycle()
+                        bitmap = scaled
+                    }
                 }
-            } ?: ExifInterface.ORIENTATION_NORMAL
 
-            applyOrientation(bitmap, orientation)
+                val orientation = resolver.openInputStream(uri).use { stream ->
+                    stream?.let {
+                        ExifInterface(it).getAttributeInt(
+                            ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL,
+                        )
+                    }
+                } ?: ExifInterface.ORIENTATION_NORMAL
+
+                applyOrientationAndRecycle(bitmap, orientation)
+            } catch (t: Throwable) {
+                if (!bitmap.isRecycled) bitmap.recycle()
+                throw t
+            }
         }
 
-    private fun applyOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
+    internal fun applyOrientationAndRecycle(bitmap: Bitmap, orientation: Int): Bitmap {
         val m = Matrix()
         when (orientation) {
             ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> m.setScale(-1f, 1f)
@@ -71,6 +80,8 @@ object PhotoLoader {
             ExifInterface.ORIENTATION_ROTATE_270 -> m.setRotate(-90f)
             else -> return bitmap
         }
-        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true)
+        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true)
+        if (rotated !== bitmap) bitmap.recycle()
+        return rotated
     }
 }
