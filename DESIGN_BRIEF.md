@@ -63,7 +63,7 @@ The chosen preset sets the effect for the next photo, batch or shared image. A p
 
 ### 1. Home
 
-- Top bar: logo badge plus the wordmark "samar" on the left, Settings on the right. No light/dark button here: two round buttons side by side look like eyes, and the choice has one place, Settings.
+- Top bar: the mark plus the wordmark "samar" on the left, Settings on the right. No light/dark button here: two round buttons side by side look like eyes, and the choice has one place, Settings.
 - Headline "Hide faces before you share." and the trust line below it, left-aligned.
 - The update banner, only when there is a newer version (see Updates).
 - A dark card with a top-right corner light (the only gradient): "Offline model ready", a "Share to blur" label, a cut-paper drawing of a face under three bars with a check badge, then "Faces, ready offline" and "Pick a photo or share straight from WhatsApp." It is a still picture.
@@ -138,7 +138,7 @@ The chosen preset sets the effect for the next photo, batch or shared image. A p
 ### Quick share (one image shared to samar)
 
 - A bottom sheet opens over a dimmed background. Tapping outside or Back closes it.
-- Header: logo badge, then "Finding faces…", "2 hidden · Ready", "No faces found" ("Tap Edit to hide something yourself.") or "Couldn't check this photo" ("Close this and share it again."). The title is announced when it changes. "Original" and "Edit" sit beside it.
+- Header: the mark, then "Finding faces…", "2 hidden · Ready", "No faces found" ("Tap Edit to hide something yourself.") or "Couldn't check this photo" ("Close this and share it again."). The title is announced when it changes. "Original" and "Edit" sit beside it.
 - Every face found is hidden, even when the setting is Manual.
 - Preview of the whole photo, never cropped, with face marks. Pinch or double-tap zooms. "Edit" opens the full editor with the same edits and zoom.
 - TalkBack on the photo: "Your photo, 2 faces hidden" or "Your photo, nothing hidden".
@@ -220,7 +220,7 @@ On a 96 x 96 grid:
 - Use Full above 24dp, and Small at 24dp and under.
 - App icon: lime mark on night, in light and dark.
 - Themed (monochrome) icon: the mark in a single color.
-- In the Home top bar, the mark sits in a 30dp rounded-square badge next to the wordmark: lime on night in light, night on off-white in dark.
+- In the app the mark stands alone, 28dp next to the wordmark and 36dp in Quick share, in the same colour as the words (`ink`). No square around it (owner, 2 January 2027). Only the launcher icon has a shape, and Android draws that one.
 
 ## Accessibility
 

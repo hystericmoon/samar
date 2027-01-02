@@ -52,7 +52,7 @@ import app.samar.ui.components.FaceBrackets
 import app.samar.ui.components.PairOrStackText
 import id.hahostudio.compose.HahoButton
 import id.hahostudio.compose.HahoPillButton
-import app.samar.ui.components.SamarBrandBadge
+import app.samar.ui.components.SamarBrand
 import app.samar.ui.editor.DOUBLE_TAP_ZOOM
 import app.samar.ui.editor.TransformedPhoto
 import app.samar.ui.editor.ViewTransform
@@ -143,7 +143,7 @@ fun QuickShareScreen(
                 val fitsOneRow = 36.dp + 10.dp + noteW + 8.dp + actionsW <= maxWidth
                 if (fitsOneRow) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        SamarBrandBadge(showWordmark = false, badgeSize = 36.dp)
+                        SamarBrand(showWordmark = false, markSize = 36.dp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
@@ -167,7 +167,7 @@ fun QuickShareScreen(
                 } else {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            SamarBrandBadge(showWordmark = false, badgeSize = 36.dp)
+                            SamarBrand(showWordmark = false, markSize = 36.dp)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
