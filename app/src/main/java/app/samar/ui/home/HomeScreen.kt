@@ -58,7 +58,7 @@ import id.hahostudio.compose.HahoButtonKind
 import id.hahostudio.compose.HahoIconButton
 import app.samar.ui.components.PairOrStackContent
 import app.samar.ui.components.RecentThumb
-import app.samar.ui.components.SamarBrandBadge
+import app.samar.ui.components.SamarBrand
 import app.samar.ui.components.UpdateBanner
 import app.samar.ui.icons.SamarIcons
 import id.hahostudio.compose.Haho
@@ -101,7 +101,7 @@ fun HomeScreen(
             Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SamarBrandBadge()
+            SamarBrand()
             Spacer(Modifier.weight(1f))
             HahoIconButton(
                 icon = SamarIcons.Settings,
