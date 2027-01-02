@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.util.AtomicFile
 import app.samar.editor.FaceRegion
 import app.samar.editor.RegionShape
 import app.samar.effects.Effect
@@ -55,6 +56,9 @@ class RecentStore private constructor(private val context: Context) {
 
     private val dir = File(context.filesDir, "recent").apply { mkdirs() }
     private val index = File(dir, "index.json")
+    private val atomicIndex = AtomicFile(index)
+    private val lock = Any()
+    private var pendingCorruptBackup = false
 
     /** Newest first. */
     var entries by mutableStateOf(load()); private set
@@ -89,26 +93,32 @@ class RecentStore private constructor(private val context: Context) {
         }
         val entry = RecentEntry(id, System.currentTimeMillis(), source, effect, intensity, regions, thumb, solidColor)
 
-        val replaced = entries.filter { it.source == source }
-        replaced.forEach { it.thumbnail.delete() }
-        var next = listOf(entry) + (entries - replaced.toSet())
-        if (next.size > MAX_ENTRIES) {
-            next.drop(MAX_ENTRIES).forEach { forget(it, next) }
-            next = next.take(MAX_ENTRIES)
+        synchronized(lock) {
+            val replaced = entries.filter { it.source == source }
+            replaced.forEach { it.thumbnail.delete() }
+            var next = listOf(entry) + (entries - replaced.toSet())
+            if (next.size > MAX_ENTRIES) {
+                next.drop(MAX_ENTRIES).forEach { forget(it, next) }
+                next = next.take(MAX_ENTRIES)
+            }
+            commit(next)
         }
-        commit(next)
     }
 
     /** Removes one entry and its thumbnail. The saved photo in the gallery is untouched. */
     fun remove(id: String) {
-        val entry = find(id) ?: return
-        forget(entry, entries)
-        commit(entries - entry)
+        synchronized(lock) {
+            val entry = find(id) ?: return
+            forget(entry, entries)
+            commit(entries - entry)
+        }
     }
 
     fun clear() {
-        entries.forEach { forget(it, emptyList()) }
-        commit(emptyList())
+        synchronized(lock) {
+            entries.forEach { forget(it, emptyList()) }
+            commit(emptyList())
+        }
     }
 
     private fun forget(entry: RecentEntry, remaining: List<RecentEntry>) {
@@ -137,61 +147,129 @@ class RecentStore private constructor(private val context: Context) {
     }
 
     private fun commit(list: List<RecentEntry>) {
-        entries = list
-        val json = JSONArray()
-        list.forEach { e ->
-            json.put(JSONObject().apply {
-                put("id", e.id)
-                put("savedAt", e.savedAt)
-                put("source", e.source.toString())
-                put("effect", e.effect.name)
-                put("intensity", e.intensity.toDouble())
-                put("solidColor", e.solidColor)
-                put("thumbnail", e.thumbnail.name)
-                put("regions", JSONArray().apply {
-                    e.regions.forEach { r ->
-                        put(JSONObject().apply {
-                            put("l", r.left.toDouble()); put("t", r.top.toDouble())
-                            put("r", r.right.toDouble()); put("b", r.bottom.toDouble())
-                            put("blurred", r.blurred); put("shape", r.shape.name); put("manual", r.manual)
-                        })
-                    }
-                })
-            })
+        if (pendingCorruptBackup && index.exists()) {
+            backupCorruptIndex()
+            pendingCorruptBackup = false
         }
-        index.writeText(json.toString())
+        val content = buildString {
+            list.forEach { e ->
+                append(entryToJson(e).toString())
+                append('\n')
+            }
+        }.toByteArray(Charsets.UTF_8)
+        val out = atomicIndex.startWrite()
+        try {
+            out.write(content)
+            atomicIndex.finishWrite(out)
+        } catch (t: Throwable) {
+            atomicIndex.failWrite(out)
+            throw t
+        }
+        entries = list
     }
 
-    private fun load(): List<RecentEntry> = runCatching {
-        if (!index.exists()) return emptyList()
-        val json = JSONArray(index.readText())
-        (0 until json.length()).mapNotNull { i ->
-            val o = json.getJSONObject(i)
-            val thumb = File(dir, o.getString("thumbnail"))
-            if (!thumb.exists()) return@mapNotNull null
-            val regions = o.getJSONArray("regions").let { arr ->
-                (0 until arr.length()).map { j ->
-                    val r = arr.getJSONObject(j)
-                    SavedRegion(
-                        r.getDouble("l").toFloat(), r.getDouble("t").toFloat(),
-                        r.getDouble("r").toFloat(), r.getDouble("b").toFloat(),
-                        r.getBoolean("blurred"), RegionShape.valueOf(r.getString("shape")),
-                        r.optBoolean("manual", false), // older entries have no flag
-                    )
+    private fun backupCorruptIndex() {
+        runCatching {
+            val backup = File(dir, "index.json.corrupt.${System.currentTimeMillis()}")
+            index.copyTo(backup, overwrite = true)
+        }
+    }
+
+    private fun entryToJson(e: RecentEntry): JSONObject = JSONObject().apply {
+        put("id", e.id)
+        put("savedAt", e.savedAt)
+        put("source", e.source.toString())
+        put("effect", e.effect.name)
+        put("intensity", e.intensity.toDouble())
+        put("solidColor", e.solidColor)
+        put("thumbnail", e.thumbnail.name)
+        put("regions", JSONArray().apply {
+            e.regions.forEach { r ->
+                put(JSONObject().apply {
+                    put("l", r.left.toDouble()); put("t", r.top.toDouble())
+                    put("r", r.right.toDouble()); put("b", r.bottom.toDouble())
+                    put("blurred", r.blurred); put("shape", r.shape.name); put("manual", r.manual)
+                })
+            }
+        })
+    }
+
+    private fun parseEntry(o: JSONObject): RecentEntry? {
+        val thumb = File(dir, o.getString("thumbnail"))
+        if (!thumb.exists()) return null
+        val regions = o.getJSONArray("regions").let { arr ->
+            (0 until arr.length()).map { j ->
+                val r = arr.getJSONObject(j)
+                SavedRegion(
+                    r.getDouble("l").toFloat(), r.getDouble("t").toFloat(),
+                    r.getDouble("r").toFloat(), r.getDouble("b").toFloat(),
+                    r.getBoolean("blurred"), readShape(r.optString("shape")),
+                    r.optBoolean("manual", false), // older entries have no flag
+                )
+            }
+        }
+        return RecentEntry(
+            id = o.getString("id"),
+            savedAt = o.getLong("savedAt"),
+            source = Uri.parse(o.getString("source")),
+            effect = readEffect(o.optString("effect")),
+            intensity = o.getDouble("intensity").toFloat(),
+            regions = regions,
+            thumbnail = thumb,
+            solidColor = o.optInt("solidColor", EffectRenderer.SOLID_FILL),
+        )
+    }
+
+    private fun load(): List<RecentEntry> {
+        if (!atomicIndex.baseFile.exists() && !File(dir, "${index.name}.bak").exists()) {
+            return emptyList()
+        }
+        val raw = runCatching { atomicIndex.readFully().toString(Charsets.UTF_8) }.getOrElse {
+            pendingCorruptBackup = true
+            return emptyList()
+        }
+        if (raw.isBlank()) return emptyList()
+
+        val trimmed = raw.trimStart()
+        val parsed = mutableListOf<RecentEntry>()
+        var hadCorruption = false
+
+        if (trimmed.startsWith("[")) {
+            val arr = runCatching { JSONArray(raw) }.getOrNull()
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val entry = runCatching { parseEntry(arr.getJSONObject(i)) }
+                    if (entry.isSuccess) {
+                        entry.getOrNull()?.let(parsed::add)
+                    } else {
+                        hadCorruption = true
+                    }
+                }
+            } else {
+                hadCorruption = true
+                // Attempt line-by-line recovery if a legacy JSON array was damaged
+                raw.lineSequence().map { it.trim().trimEnd(',') }.filter { it.startsWith("{") }.forEach { line ->
+                    runCatching { parseEntry(JSONObject(line)) }.getOrNull()?.let(parsed::add)
                 }
             }
-            RecentEntry(
-                id = o.getString("id"),
-                savedAt = o.getLong("savedAt"),
-                source = Uri.parse(o.getString("source")),
-                effect = readEffect(o.getString("effect")),
-                intensity = o.getDouble("intensity").toFloat(),
-                regions = regions,
-                thumbnail = thumb,
-                solidColor = o.optInt("solidColor", EffectRenderer.SOLID_FILL),
-            )
+        } else {
+            raw.lineSequence().forEach { line ->
+                if (line.isBlank()) return@forEach
+                val result = runCatching { parseEntry(JSONObject(line)) }
+                if (result.isSuccess) {
+                    result.getOrNull()?.let(parsed::add)
+                } else {
+                    hadCorruption = true
+                }
+            }
         }
-    }.getOrDefault(emptyList())
+
+        if (hadCorruption) pendingCorruptBackup = true
+        return parsed
+    }
+
+    private fun readShape(name: String): RegionShape =
+        runCatching { RegionShape.valueOf(name) }.getOrDefault(RegionShape.Ellipse)
 
     /** Shapes existed in 2.0 and 2.1 only. It was a full cover, so those photos reopen with Solid. */
     private fun readEffect(name: String): Effect =
