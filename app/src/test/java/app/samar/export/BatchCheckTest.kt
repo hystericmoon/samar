@@ -17,6 +17,15 @@ class BatchCheckTest {
     /** What the detector returns: its own flag must not matter. */
     private val two = listOf(true, true)
 
+    @Test fun theSignPromisesOnlyWhatIsKnown() {
+        fun mark(faces: List<Boolean>?) = batchMark(faces) { it }
+        assertEquals(BatchMark.NotChecked, mark(null))
+        assertEquals(BatchMark.NoFaces, mark(emptyList()))
+        assertEquals(BatchMark.Visible, mark(listOf(false)))
+        assertEquals("One hidden face is not enough", BatchMark.Visible, mark(listOf(true, false)))
+        assertEquals(BatchMark.Hidden, mark(listOf(true, true)))
+    }
+
     @Test fun noneVisible() {
         assertEquals(VisibleCount(0, 0), count(listOf(true, true), emptyList()))
     }

@@ -38,6 +38,7 @@ fun FaceBrackets(
         val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
         val cornerLen = 11.dp.toPx()
         val strokeMain = 2.5.dp.toPx()
+        val strokeEdge = strokeMain + 3.dp.toPx()
         val strokeBg = 1.5.dp.toPx()
         faces.forEach { f ->
             val l = toView(f.bounds.left, f.bounds.top).x
@@ -54,9 +55,12 @@ fun FaceBrackets(
             )
 
             val col = if (f.blurred) c.lime else c.offWhite
+            // The dark edge first, so that a bright corner also shows on a white photo.
             fun corner(x: Float, y: Float, dx: Float, dy: Float) {
-                drawLine(col, Offset(x, y), Offset(x + dx, y), strokeMain, StrokeCap.Round)
-                drawLine(col, Offset(x, y), Offset(x, y + dy), strokeMain, StrokeCap.Round)
+                for ((colour, width) in listOf(c.night to strokeEdge, col to strokeMain)) {
+                    drawLine(colour, Offset(x, y), Offset(x + dx, y), width, StrokeCap.Round)
+                    drawLine(colour, Offset(x, y), Offset(x, y + dy), width, StrokeCap.Round)
+                }
             }
             corner(l, t, arm, arm)
             corner(r, t, -arm, arm)

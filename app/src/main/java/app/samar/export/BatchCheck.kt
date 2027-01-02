@@ -33,6 +33,24 @@ fun <F> countVisible(photos: List<List<F>>, isBlurred: (F) -> Boolean): VisibleC
     return VisibleCount(photos = visible.size, faces = visible.sum())
 }
 
+/** What the small sign on a photo in the strip may say. */
+enum class BatchMark { NotChecked, NoFaces, Visible, Hidden }
+
+/** Hidden only when every face is. A photo that was not searched yet makes no promise. */
+fun <F> batchMark(faces: List<F>?, isBlurred: (F) -> Boolean): BatchMark = when {
+    faces == null -> BatchMark.NotChecked
+    faces.isEmpty() -> BatchMark.NoFaces
+    faces.all(isBlurred) -> BatchMark.Hidden
+    else -> BatchMark.Visible
+}
+
+fun batchMarkText(mark: BatchMark) = when (mark) {
+    BatchMark.NotChecked -> "not checked yet"
+    BatchMark.NoFaces -> "no faces found"
+    BatchMark.Visible -> "has visible faces"
+    BatchMark.Hidden -> "faces hidden"
+}
+
 private fun photosHave(n: Int) = if (n == 1) "1 photo has" else "$n photos have"
 
 fun questionTitle(count: VisibleCount) = "${photosHave(count.photos)} visible faces"
