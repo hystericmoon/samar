@@ -575,6 +575,8 @@ fun HahoDialogCard(
     modifier: Modifier = Modifier,
     danger: Boolean = false,
     stacked: Boolean = false,
+    confirmEnabled: Boolean = true,
+    content: (@Composable () -> Unit)? = null,
 ) {
     val c = Haho.colors
     val shapes = Haho.shapes
@@ -599,6 +601,9 @@ fun HahoDialogCard(
             modifier = Modifier.semantics { heading() },
         )
         Text(body, style = Haho.type.ui, color = c.inkMuted)
+        if (content != null) {
+            content()
+        }
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             val dismissWidth = with(density) {
                 textMeasurer.measure(dismissLabel, buttonStyle, maxLines = 1, softWrap = false).size.width.toDp()
@@ -628,6 +633,7 @@ fun HahoDialogCard(
                         text = confirmLabel,
                         onClick = onConfirm,
                         kind = if (danger) HahoButtonKind.Danger else HahoButtonKind.Primary,
+                        enabled = confirmEnabled,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -640,6 +646,7 @@ fun HahoDialogCard(
                         text = confirmLabel,
                         onClick = onConfirm,
                         kind = if (danger) HahoButtonKind.Danger else HahoButtonKind.Primary,
+                        enabled = confirmEnabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     HahoButton(
@@ -668,6 +675,8 @@ fun HahoDialog(
     onOutside: () -> Unit = onDismiss,
     /** Full-width buttons under each other, main one first, for long labels. */
     stacked: Boolean = false,
+    confirmEnabled: Boolean = true,
+    content: (@Composable () -> Unit)? = null,
 ) {
     Dialog(
         onDismissRequest = onOutside,
@@ -683,6 +692,8 @@ fun HahoDialog(
                 onConfirm = onConfirm,
                 danger = danger,
                 stacked = stacked,
+                confirmEnabled = confirmEnabled,
+                content = content,
             )
         }
     }

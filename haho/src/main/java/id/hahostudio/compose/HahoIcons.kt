@@ -14,6 +14,10 @@ object HahoIcons {
         lineIcon("Check", "M5,12.5l4.8,4.8L19,7.5")
     }
 
+    val Back: ImageVector by lazy {
+        lineIcon("Back", "M19,12H5", "M11.5,5.5L5,12l6.5,6.5")
+    }
+
     val Alert: ImageVector by lazy {
         lineIcon(
             "Alert",
