@@ -226,23 +226,6 @@ object Updater {
         return null
     }
 
-    /** Verifies [apk] matches the expected lowercase or uppercase SHA-256 hex digest. */
-    internal fun verifySha256(apk: File, expectedHex: String): Boolean {
-        val expected = expectedHex.trim().lowercase()
-        if (!Regex("[0-9a-f]{64}").matches(expected)) return false
-        val digest = MessageDigest.getInstance("SHA-256")
-        apk.inputStream().use { input ->
-            val buf = ByteArray(16 * 1024)
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                digest.update(buf, 0, n)
-            }
-        }
-        val actual = digest.digest().joinToString("") { "%02x".format(it) }
-        return actual == expected
-    }
-
     private fun install(context: Context, apk: File) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.exports", apk)
         @Suppress("DEPRECATION")
