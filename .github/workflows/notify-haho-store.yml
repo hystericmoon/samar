@@ -1,0 +1,36 @@
+name: Notify Haho Store
+
+on:
+  release:
+    types: [published, edited]
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  ping:
+    if: >-
+      github.event_name == 'release' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger Haho Store catalog sync
+        env:
+          HAHO_STORE_SYNC_TOKEN: ${{ secrets.HAHO_STORE_SYNC_TOKEN }}
+        run: |
+          if [ -z "$HAHO_STORE_SYNC_TOKEN" ]; then
+            echo "HAHO_STORE_SYNC_TOKEN secret not set yet; skipping ping."
+            exit 0
+          fi
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${HAHO_STORE_SYNC_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/hystericmoon/haho-studio-apps/dispatches" \
+            -d "{\"event_type\":\"sync-catalog\",\"client_payload\":{\"repo\":\"${GITHUB_REPOSITORY}\",\"event\":\"${GITHUB_EVENT_NAME}\"}}"
