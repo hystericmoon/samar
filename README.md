@@ -15,7 +15,7 @@ Everything stays on your phone.
 
 <br>
 
-<img src="docs/readme/screens.png" alt="samar screens in dark mode: Home, the editor with four faces hidden, Export with before and after, and Settings with ten colour themes; then the editor in light mode">
+<img src="docs/readme/screens.png" alt="samar screens in dark mode: Home, the editor with three faces hidden, Export with before and after, and Settings with ten colour themes; then the editor in light mode">
 
 <br>
 
@@ -58,7 +58,7 @@ Every effect except Solid fades softly into the hair and skin around the face, s
 - **Pixel**: a blocky mosaic.
 - **Solid**: a flat, hard-edged cover in charcoal, night, off-white, deep violet or lime. Always fully opaque.
 
-<img src="docs/readme/smear.png" alt="Before and after: a smiling man in a batik headwrap, then the same photo with the Smear effect on his face">
+<img src="docs/readme/smear.png" alt="Before and after: a smiling man in a light blue T-shirt, then the same photo with the Smear effect on his face">
 
 > [!NOTE]
 > Smear is a stylistic effect. **Solid** or **Pixel** hide identity more reliably.
@@ -152,7 +152,8 @@ samar doesn't collect, store or send any data. Photos are read only when you pic
 - Fonts: Mona Sans, Inter and JetBrains Mono, under the [SIL Open Font License 1.1](haho/src/main/res/raw).
 - Face detection: [Google ML Kit](https://developers.google.com/ml-kit/vision/face-detection) (bundled model).
 - Every library's licence is listed in the app under *Settings → Open-source notices*.
-- Photos in this README are from Unsplash, free to use under the [Unsplash License](https://unsplash.com/license): [four friends](https://unsplash.com/photos/four-men-pose-for-a-photo-outside-LNoV6ykJUPo) by setengah limasore and [portrait](https://unsplash.com/photos/man-wearing-turban-smiling-au84UJ1KmNU) by gede adhiputra.
+- The photo in the pictures above was made with AI. The people in it are not real.
+- Photos in the demo video and the cover are from Unsplash, free to use under the [Unsplash License](https://unsplash.com/license): [four friends](https://unsplash.com/photos/four-men-pose-for-a-photo-outside-LNoV6ykJUPo) by setengah limasore and [portrait](https://unsplash.com/photos/man-wearing-turban-smiling-au84UJ1KmNU) by gede adhiputra.
 
 ## Licence
 
