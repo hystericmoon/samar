@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Dark icon variant: Lime mark on Night -->
-    <color name="icon_background">#170C3B</color>
-    <color name="icon_mark">#D1FF3C</color>
-    <color name="window_background">#170C3B</color>
+    <color name="icon_background">@color/haho_night</color>
+    <color name="icon_mark">@color/haho_lime</color>
+    <color name="window_background">@color/haho_ground</color>
 </resources>

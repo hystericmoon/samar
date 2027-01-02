@@ -118,6 +118,8 @@ cd samar
 
 Open the folder in Android Studio to run it on a phone or emulator. Test builds install as a separate app, **samar dev**, next to the real one; they keep their own Recent list and don't check for updates. Release builds are signed with a key kept outside this repository; without it, `assembleRelease` produces an unsigned APK.
 
+The Haho colours come from `haho-design-system`, which sends changes here as a pull request; `design/haho-version.json` records the commit they came from. Don't edit the generated files (`HahoColors.kt` and the two `haho_colors.xml`). Merging a colour update changes the next release, not the app people already have.
+
 <details>
 <summary><b>Where things are</b></summary>
 
