@@ -31,7 +31,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.samar.editor.EditorViewModel
@@ -62,7 +65,8 @@ fun QuickShareScreen(
     val base = vm.base
     val shown = if (vm.showOriginal) base else (vm.rendered ?: base)
 
-    fun sendNow() = vm.share { uri ->
+    // The sheet promises a clean copy, so it ignores the Export screen's metadata switch.
+    fun sendNow() = vm.share(vm.exportOptions.copy(removeMetadata = true)) { uri ->
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "image/jpeg"
             putExtra(Intent.EXTRA_STREAM, uri)
@@ -102,13 +106,21 @@ fun QuickShareScreen(
                     Text(
                         when {
                             vm.loading -> "Finding faces…"
+                            vm.failed -> "Couldn't check this photo"
                             vm.faces.isEmpty() -> "No faces found"
                             else -> "${vm.blurredCount} hidden · Ready"
                         },
                         style = Samar.type.screenTitle,
                         color = c.ink,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    Text("Auto-blurred offline", style = Samar.type.caption, color = c.inkMuted)
+                    val note = when {
+                        vm.loading -> "Stays on this phone"
+                        vm.failed -> "Close this and share it again."
+                        vm.faces.isEmpty() -> "Tap Edit to hide something yourself."
+                        else -> "Auto-blurred offline"
+                    }
+                    Text(note, style = Samar.type.caption, color = c.inkMuted)
                 }
                 Text(
                     "Edit",
@@ -150,7 +162,7 @@ fun QuickShareScreen(
                             color = HahoBrand.OffWhite,
                         )
                     }
-                } else {
+                } else if (!vm.failed) {
                     CircularProgressIndicator(color = HahoBrand.Lime)
                 }
             }
@@ -172,10 +184,14 @@ fun QuickShareScreen(
             }
 
             HahoButton(
-                text = if (vm.exportStatus == ExportStatus.PreparingShare) "Preparing…" else "Send blurred photo",
+                text = when {
+                    vm.exportStatus == ExportStatus.PreparingShare -> "Preparing…"
+                    vm.readyToExport && vm.faces.isEmpty() -> "Send without hiding"
+                    else -> "Send blurred photo"
+                },
                 onClick = { if (!vm.exportStatus.isWorking) sendNow() },
                 trailingIcon = SamarIcons.ArrowRight,
-                enabled = base != null && !vm.exportStatus.isWorking,
+                enabled = vm.readyToExport && !vm.exportStatus.isWorking,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(2.dp))

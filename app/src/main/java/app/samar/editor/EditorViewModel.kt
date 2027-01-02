@@ -28,6 +28,8 @@ import app.samar.export.Exporter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -144,6 +146,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun saveCurrentToBatch() {
+        if (!readyToExport) return // faces not found yet: saving now would record "none"
         val current = uri ?: return
         val b = base ?: return
         batchEdits[current] = BatchItemEdits(faces, effect, intensity, solidColor, paperShape, b.width)
@@ -339,13 +342,18 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun share(onReady: (Uri) -> Unit) = export(ExportStatus.PreparingShare) { file ->
+    fun share(options: ExportOptions = exportOptions, onReady: (Uri) -> Unit) = export(ExportStatus.PreparingShare, options) { file ->
         onReady(Exporter.shareUri(getApplication(), file))
         exportedSinceEdit = true
         ExportStatus.Idle
     }
 
-    private fun export(working: ExportStatus, then: suspend (File) -> ExportStatus) {
+    private fun export(
+        working: ExportStatus,
+        options: ExportOptions = exportOptions,
+        then: suspend (File) -> ExportStatus,
+    ) {
+        if (!readyToExport) return
         val source = uri ?: return
         val preview = base ?: return
         if (exportStatus.isWorking) return
@@ -353,7 +361,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             exportStatus = try {
                 val file = Exporter.renderToTempFile(
-                    getApplication(), source, faces, preview.width, effect, intensity, exportOptions, solidColor, paperShape,
+                    getApplication(), source, faces, preview.width, effect, intensity, options, solidColor, paperShape,
                 )
                 then(file)
             } catch (e: CancellationException) {
@@ -375,6 +383,9 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     private var loadJob: Job? = null
 
     val blurredCount get() = faces.count { it.blurred }
+
+    /** False until face detection has finished: before that, a copy would show every face. */
+    val readyToExport get() = base != null && !loading && !failed
     var fromRecent by mutableStateOf(false); private set
 
     fun selectPreset(preset: SamarPreset) {
@@ -398,8 +409,9 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         loadSingle(newUri, restore, keepBatch = false)
     }
 
+    /** Always starts fresh with every face hidden, even in Manual: the sheet has no way to pick faces. */
     fun openForQuickShare(newUri: Uri) {
-        open(newUri, restore = null)
+        loadSingle(newUri, restore = null, keepBatch = false, hideAll = true)
     }
 
     private fun loadSingle(
@@ -407,6 +419,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         restore: RecentEntry?,
         keepBatch: Boolean,
         batchSaved: BatchItemEdits? = null,
+        hideAll: Boolean = false,
     ) {
         if (!keepBatch) {
             reset()
@@ -445,7 +458,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                         paperShape = restore.paperShape
                     }
                     else -> {
-                        val auto = selectionMode == SelectionMode.Auto
+                        val auto = hideAll || selectionMode == SelectionMode.Auto
                         faces = FaceFinder.detect(bitmap).map { it.copy(blurred = auto) }
                     }
                 }
@@ -454,11 +467,12 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 Log.w("samar", "Couldn't open photo", e)
                 failed = true
-            } finally {
-                loading = false
             }
+            // Not in a finally: a cancelled load would mark the next photo as ready too early.
+            loading = false
         }
     }
 
