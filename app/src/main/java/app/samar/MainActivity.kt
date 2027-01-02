@@ -38,8 +38,8 @@ import app.samar.ui.settings.SettingsScreen
 import app.samar.ui.share.QuickShareScreen
 import app.samar.update.Updater
 import id.hahostudio.compose.HahoMode
-import id.hahostudio.compose.HahoTheme
 import id.hahostudio.compose.HahoThemeId
+import id.hahostudio.compose.HahoThemeTransition
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var themeMode by remember { mutableStateOf(themePref.load()) }
+            var appTheme by remember { mutableStateOf(themePref.loadTheme()) }
             val isDark = when (themeMode) {
                 ThemeMode.System -> isSystemInDarkTheme()
                 ThemeMode.Light -> false
@@ -138,7 +139,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.Light -> HahoMode.Light
                 ThemeMode.Dark -> HahoMode.Dark
             }
-            HahoTheme(theme = HahoThemeId.Studio, mode = hahoMode) {
+            HahoThemeTransition(theme = appTheme, mode = hahoMode) {
                 val qs = quickShareUri
                 val current = editing
                 when {
@@ -192,6 +193,11 @@ class MainActivity : ComponentActivity() {
                             onThemeModeChange = {
                                 themeMode = it
                                 themePref.save(it)
+                            },
+                            appTheme = appTheme,
+                            onAppThemeChange = {
+                                appTheme = it
+                                themePref.saveTheme(it)
                             },
                             selectionMode = editor.selectionMode,
                             onSelectionModeChange = editor::changeSelectionMode,

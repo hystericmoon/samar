@@ -183,6 +183,8 @@ class SamarHahoMigrationTest {
                 SettingsScreen(
                     themeMode = ThemeMode.Light,
                     onThemeModeChange = {},
+                    appTheme = HahoThemeId.Studio,
+                    onAppThemeChange = {},
                     selectionMode = SelectionMode.Auto,
                     onSelectionModeChange = {},
                     onBack = {},
@@ -190,9 +192,9 @@ class SamarHahoMigrationTest {
             }
         }
         rule.onNodeWithText("Settings").assert(isHeading())
-        rule.onNodeWithText("System").assert(hasRole(Role.Tab))
-        rule.onNodeWithText("Light").assert(hasRole(Role.Tab))
-        rule.onNodeWithText("Night").assert(hasRole(Role.Tab))
+        rule.onNodeWithContentDescription("Light").assert(hasRole(Role.RadioButton))
+        rule.onNodeWithContentDescription("Dark").assert(hasRole(Role.RadioButton))
+        rule.onNodeWithContentDescription("Same as device").assert(hasRole(Role.RadioButton))
         rule.onNodeWithText("Auto").assert(hasRole(Role.Tab))
         rule.onNodeWithText("Manual").assert(hasRole(Role.Tab))
     }

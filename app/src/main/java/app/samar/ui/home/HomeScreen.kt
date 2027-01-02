@@ -354,7 +354,7 @@ private fun StudioSpotlightCard() {
             endContent = {
                 Box(
                     Modifier
-                        .background(Color.White.copy(alpha = 0.12f), Haho.shapes.pill)
+                        .background(c.offWhite.copy(alpha = 0.12f), Haho.shapes.pill)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text("Share to blur", style = Haho.type.caption, color = c.offWhite)
