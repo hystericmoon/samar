@@ -232,6 +232,7 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
                 text = if (vm.isBatch) "Export ${vm.batchUris.size} photos" else "Export",
                 onClick = vm::openExport,
                 trailingIcon = SamarIcons.ArrowRight,
+                enabled = !vm.loading,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

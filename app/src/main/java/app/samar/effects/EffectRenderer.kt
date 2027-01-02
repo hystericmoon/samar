@@ -85,6 +85,8 @@ object EffectRenderer {
     ): Pair<Bitmap, android.graphics.Point> {
         val area = if (effect == Effect.Smear) {
             RectF(HeadSmear.Params(region, intensity, base.width, base.height).patch)
+        } else if (effect == Effect.Shapes) {
+            paperBounds(region.bounds, paperShape)
         } else {
             featheredBounds(region)
         }
@@ -299,14 +301,34 @@ object EffectRenderer {
     )
 
     /**
+     * Where a cut-paper shape is drawn so it covers the whole face, i.e. the oval filling [face].
+     * Quarter, Half and Triangle cut across that oval at their own size, so they grow from
+     * their square corner (or base) by the smallest factor that takes all of it in.
+     */
+    internal fun paperBounds(face: RectF, shape: PaperShape): RectF {
+        val w = face.width()
+        val h = face.height()
+        return when (shape) {
+            PaperShape.Circle, PaperShape.Block, PaperShape.Arch -> RectF(face)
+            PaperShape.Quarter -> RectF(face.left, face.bottom - h * 1.21f, face.left + w * 1.21f, face.bottom)
+            PaperShape.Half -> {
+                val side = w * (1.16f - 1f) / 2f
+                RectF(face.left - side, face.bottom - h * 1.16f, face.right + side, face.bottom)
+            }
+            PaperShape.Triangle -> RectF(face.left, face.bottom - h * 1.71f, face.left + w * 1.71f, face.bottom)
+        }
+    }
+
+    /**
      * Draws one of Haho's six cut-paper shapes as a 100% opaque cover.
      * Arch is a solid dome (zero hollow cutout so no face features leak through).
      * Circle automatically alternates with Block on odd indices so two circles never sit side-by-side.
      */
-    private fun drawPaperShape(canvas: Canvas, r: RectF, requested: PaperShape, index: Int) {
+    private fun drawPaperShape(canvas: Canvas, face: RectF, requested: PaperShape, index: Int) {
         val color = PAPER_COLORS[index.mod(PAPER_COLORS.size)]
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
         val shape = if (requested == PaperShape.Circle && index % 2 == 1) PaperShape.Block else requested
+        val r = paperBounds(face, shape)
         val w = r.width()
         val h = r.height()
         when (shape) {
@@ -317,7 +339,7 @@ object EffectRenderer {
             }
             PaperShape.Arch -> {
                 val path = Path().apply {
-                    val archH = min(h * 0.55f, w * 0.5f)
+                    val archH = min(h, w) * 0.5f
                     moveTo(r.left, r.bottom)
                     lineTo(r.left, r.top + archH)
                     arcTo(RectF(r.left, r.top, r.right, r.top + archH * 2f), 180f, 180f, false)
