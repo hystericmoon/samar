@@ -16,8 +16,14 @@ import app.samar.editor.PhotoLoader
 import app.samar.effects.Effect
 import app.samar.effects.EffectRenderer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.UUID
 
 /** Options from the Export screen. */
 data class ExportOptions(
@@ -91,22 +97,72 @@ object Exporter {
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                ?: error("Could not create gallery entry")
-            resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
-            values.clear()
-            values.put(MediaStore.Images.Media.IS_PENDING, 0)
-            resolver.update(uri, values, null, null)
-            uri
+                ?: throw IOException("Could not create gallery entry")
+            try {
+                val out = resolver.openOutputStream(uri)
+                    ?: throw IOException("Could not open gallery output stream")
+                out.use { output ->
+                    file.inputStream().use { input ->
+                        copyCancellable(input, output)
+                    }
+                }
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                uri
+            } catch (t: Throwable) {
+                runCatching { resolver.delete(uri, null, null) }
+                throw t
+            }
         } else {
-            // Android 8–9: write the file directly (needs the storage permission), then index it.
+            // Android 8–9: write via sibling temp file to a unique name so existing photos are never overwritten.
             @Suppress("DEPRECATION")
             val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), ALBUM)
             dir.mkdirs()
-            val dest = File(dir, file.name)
-            file.copyTo(dest, overwrite = true)
-            MediaScannerConnection.scanFile(context, arrayOf(dest.absolutePath), arrayOf("image/jpeg"), null)
-            Uri.fromFile(dest)
+            val tmp = File(dir, ".samar-tmp-${UUID.randomUUID()}.jpg")
+            try {
+                tmp.outputStream().use { output ->
+                    file.inputStream().use { input ->
+                        copyCancellable(input, output)
+                    }
+                }
+                val dest = uniqueDestination(dir, file.name)
+                if (!tmp.renameTo(dest)) {
+                    throw IOException("Could not move exported photo into gallery")
+                }
+                MediaScannerConnection.scanFile(context, arrayOf(dest.absolutePath), arrayOf("image/jpeg"), null)
+                Uri.fromFile(dest)
+            } catch (t: Throwable) {
+                tmp.delete()
+                throw t
+            }
         }
+    }
+
+    private suspend fun copyCancellable(input: InputStream, output: OutputStream) {
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val read = input.read(buffer)
+            if (read < 0) break
+            output.write(buffer, 0, read)
+            currentCoroutineContext().ensureActive()
+        }
+        output.flush()
+    }
+
+    private fun uniqueDestination(dir: File, fileName: String): File {
+        var candidate = File(dir, fileName)
+        if (!candidate.exists()) return candidate
+        val base = fileName.substringBeforeLast('.', fileName)
+        val ext = fileName.substringAfterLast('.', "")
+        var n = 2
+        while (candidate.exists()) {
+            val numbered = if (ext.isEmpty()) "$base ($n)" else "$base ($n).$ext"
+            candidate = File(dir, numbered)
+            n++
+        }
+        return candidate
     }
 
     /** A content:// URI another app can read, for the share sheet. */
