@@ -3,5 +3,7 @@
     <!-- Dark icon variant: Lime mark on Night -->
     <color name="icon_background">@color/haho_night</color>
     <color name="icon_mark">@color/haho_lime</color>
-    <color name="window_background">@color/haho_ground</color>
+    <!-- Window background before Compose draws (avoids a flash): the ground of samar's own
+         theme, Cobalt dark, from haho-design-system's themes. haho_colors.xml is generated and holds Studio. -->
+    <color name="window_background">#0C1160</color>
 </resources>

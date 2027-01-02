@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.samar.data.SAMAR_THEME
 import app.samar.data.Notice
 import app.samar.data.Notices
 import app.samar.data.NoticesLoader
@@ -143,7 +144,7 @@ fun SettingsScreen(
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 HahoThemePicker(
-                    own = HahoThemeId.Studio,
+                    own = SAMAR_THEME,
                     ownLabel = "samar's own",
                     selected = appTheme,
                     onSelect = onAppThemeChange,

@@ -149,11 +149,12 @@ samar doesn't collect, store or send any data. Photos are read only when you pic
 
 ## Credits
 
+- The grainy light on the website: [Paper Shaders](https://github.com/paper-design/shaders), Apache License 2.0.
 - Fonts: Mona Sans, Inter and JetBrains Mono, under the [SIL Open Font License 1.1](haho/src/main/res/raw).
 - Face detection: [Google ML Kit](https://developers.google.com/ml-kit/vision/face-detection) (bundled model).
 - Every library's licence is listed in the app under *Settings → Open-source notices*.
 - The photo in the pictures above was made with AI. The people in it are not real.
-- Photos in the demo video and the cover are from Unsplash, free to use under the [Unsplash License](https://unsplash.com/license): [four friends](https://unsplash.com/photos/four-men-pose-for-a-photo-outside-LNoV6ykJUPo) by setengah limasore and [portrait](https://unsplash.com/photos/man-wearing-turban-smiling-au84UJ1KmNU) by gede adhiputra.
+- Photos in the demo video are from Unsplash, free to use under the [Unsplash License](https://unsplash.com/license): [four friends](https://unsplash.com/photos/four-men-pose-for-a-photo-outside-LNoV6ykJUPo) by setengah limasore and [portrait](https://unsplash.com/photos/man-wearing-turban-smiling-au84UJ1KmNU) by gede adhiputra.
 
 ## Licence
 

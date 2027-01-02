@@ -1,0 +1,125 @@
+/* The site of samar. Only what the Haho parts do not have. Colours, sizes and type come from tokens.css. */
+.haho-page{--gutter:clamp(16px,4vw,48px);--wrap:1360px;font-size:17px;line-height:26px;background:var(--surface);overflow-x:clip}
+.haho-page h2{font:750 clamp(36px,5vw,72px)/1.02 var(--font-display);font-stretch:118%;letter-spacing:-.03em}
+.haho-page h3{font:700 24px/28px var(--font-display);font-stretch:112%;letter-spacing:-.02em}
+html{scroll-behavior:smooth}
+.top{position:fixed;z-index:10;inset:16px var(--gutter) auto;max-width:calc(var(--wrap) - 2*var(--gutter));margin-inline:auto;backdrop-filter:none!important;background:var(--night)!important}
+.home{gap:10px!important;font:700 22px/1 var(--font-display)!important;font-stretch:112%!important;letter-spacing:-.025em}
+.home svg{width:28px;height:28px;fill:currentColor}
+.haho-page .top .haho-btn{display:inline-flex}
+
+/* First screen */
+.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--night);color:var(--off-white);padding-block:112px clamp(32px,4vw,64px)}
+/* The grainy light. It stays behind the photo, so the words keep their dark ground */
+.grain{position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity 600ms var(--ease-out);-webkit-mask-image:linear-gradient(90deg,#0002 18%,#000 46%);mask-image:linear-gradient(90deg,#0002 18%,#000 46%)}
+.grain.on{opacity:1}
+.hero .haho-wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,4vw,64px);align-items:center;min-height:min(780px,calc(100svh - 176px))}
+.hero h1{font:800 clamp(44px,6.1vw,92px)/.96 var(--font-display);font-stretch:118%;letter-spacing:-.035em;text-wrap:balance}
+.lead{font-size:clamp(18px,1.5vw,21px);line-height:1.5;max-width:30em!important;color:var(--ink-muted)}
+.say{display:grid;gap:24px;justify-items:start}
+.small{font-size:14px;line-height:20px;color:var(--ink-muted)}
+.try{position:relative;min-width:0}
+.photo{position:relative;aspect-ratio:3/2;border-radius:32px 32px 0 0;overflow:hidden;background:var(--panel)}
+.photo .in{position:absolute;inset:0 0 auto;aspect-ratio:3/2}
+.photo img{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.photo img[data-look]{clip-path:inset(calc(var(--t) - 7%) calc(100% - var(--l) - var(--w) - 6%) calc(100% - var(--t) - var(--h) - 7%) calc(var(--l) - 6%))}
+.face{position:absolute;left:var(--l);top:var(--t);width:var(--w);height:var(--h);min-width:44px;min-height:44px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.face i{position:absolute;inset:-4px;border:3px solid var(--lime);border-radius:16px;box-shadow:0 0 0 2px var(--night),inset 0 0 0 2px var(--night)}
+.face span{position:absolute;top:-16px;right:-18px;display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--lime);color:var(--night);box-shadow:0 0 0 3px var(--night);transition:transform var(--time-move) var(--ease-spring)}
+.face svg{width:18px;height:18px;stroke-width:3}
+.face[aria-pressed=false] i{border-color:var(--off-white);border-style:dashed}
+.face[aria-pressed=false] span{background:var(--off-white)}
+.face[aria-pressed=true] .p,.face[aria-pressed=false] .c{display:none}
+.face:active span{transform:scale(.85)}
+.haho-page .face:focus-visible{outline:3px solid var(--off-white);outline-offset:8px;border-radius:16px}
+.tray{display:grid;gap:12px;padding:16px 20px 20px;border-radius:0 0 32px 32px;background:var(--surface);border:1px solid var(--line);border-top:0}
+.looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;max-width:520px}
+.look{position:relative;display:grid;gap:6px;justify-items:center;font-size:14px;line-height:20px;font-weight:500;color:var(--ink-muted);cursor:pointer}
+.look input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.look i{width:100%;max-width:72px;aspect-ratio:1;border-radius:16px;background:var(--panel) 50.1% 36.3%/560%;box-shadow:inset 0 0 0 1px var(--line-control)}
+.look:has(:checked){color:var(--ink);font-weight:600}
+.look:has(:checked) i{outline:3px solid var(--lime);outline-offset:2px}
+.look:has(:focus-visible) i{outline:3px solid var(--off-white);outline-offset:5px}
+.tell{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;min-height:26px;font-size:16px;line-height:24px}
+.tell b{font-weight:600}
+
+/* Three steps */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(40px,5vw,72px);padding:0;list-style:none}
+.step{display:flex;flex-direction:column;gap:12px;height:clamp(560px,48vw,680px);padding:32px 32px 0;border-radius:32px;overflow:hidden;background:var(--c);color:var(--ink)}
+.step p{max-width:24em;color:var(--ink-muted)}
+.phone{display:block;width:min(300px,86%);height:auto;border-radius:32px;border:1px solid var(--line-control)}
+.step .phone{margin:auto auto 0;transform:translateY(var(--up,18%));transition:transform var(--time-enter) var(--ease-out)}
+.step:nth-child(2) .phone{--up:-2%;margin-top:28px}
+.step:nth-child(1) .phone,.step:nth-child(3) .phone{--up:0;margin-top:28px}
+
+/* What leaves the phone */
+.facts{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px clamp(32px,6vw,96px);align-items:start}
+.facts>div{display:grid;gap:24px;justify-items:start}
+.facts dl{display:grid;margin:0}
+.facts dl div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:4px 24px;padding-block:20px;border-top:1px solid var(--line-control)}
+.facts dl div:last-child{border-bottom:1px solid var(--line-control)}
+.facts dt{font:700 20px/26px var(--font-display);font-stretch:112%;letter-spacing:-.015em}
+.facts dd{margin:0;color:var(--ink-muted)}
+
+/* Ten colours */
+.colours{overflow:hidden;background:var(--night);color:var(--off-white);padding-block:clamp(64px,9vw,128px) 0}
+.colours .haho-wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,6vw,96px);align-items:center}
+.colours .say{padding-bottom:clamp(40px,7vw,96px)}
+.colours .phone{width:min(420px,100%);margin:0 auto -22%}
+.themes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px 12px;width:100%;max-width:640px;margin-top:8px!important}
+.theme{position:relative;display:grid;gap:8px;font-size:14px;line-height:20px;font-weight:500;color:var(--ink-muted);cursor:pointer}
+.theme input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.theme i{display:flex;flex-direction:column;gap:6px;height:76px;padding:9px;border-radius:12px;background:var(--night);border:1px solid var(--line-control)}
+.theme i::before{content:"";width:40%;height:6px;border-radius:2px;background:var(--off-white)}
+.theme i>u{flex:1;border-radius:4px;background:var(--panel)}
+.theme i::after{content:"";height:12px;border-radius:4px;background:var(--lime)}
+.theme>span{color:var(--ink-muted)}
+.theme:has(:checked)>span{color:var(--ink);font-weight:600}
+.theme:has(:checked) i{outline:2px solid var(--pick);outline-offset:3px}
+.theme:has(:focus-visible) i{outline:3px solid var(--pick);outline-offset:5px}
+.themes{--pick:var(--ink)}
+
+/* Get it */
+.get .haho-wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,6vw,96px);align-items:end}
+.get ol{display:grid;gap:12px;margin:0;padding-left:1.4em;max-width:36em}
+.get li::marker{font-weight:700}
+.get h2{font-size:clamp(48px,8vw,120px)}
+.scan{display:grid;gap:16px;justify-items:start}
+.scan .qr{width:240px;height:240px}
+.scan .qr svg{width:100%;height:100%;shape-rendering:crispEdges}
+.scan p{max-width:15em;font-weight:500}
+
+/* The end: the name, cut in strips. They slide together when you come near */
+.end{padding-block:clamp(64px,8vw,112px) 32px;background:var(--night);color:var(--off-white);overflow:hidden}
+.name{position:relative;display:block;width:100%;height:auto;overflow:visible}
+.name text{font:800 300px/1 var(--font-display);font-stretch:118%;letter-spacing:-.04em;fill:currentColor}
+.name g{transition:transform var(--time-enter) var(--ease-out);transform:translateX(var(--x))}
+.end:hover .name g{transform:none}
+.end .line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 32px;margin-top:40px;padding-top:16px;border-top:1px solid var(--line)}
+.end nav{display:flex;flex-wrap:wrap;gap:0 24px}
+.end a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:.25em}
+.end p{color:var(--ink-muted)}
+
+@media(max-width:959px){
+ .hero .haho-wrap,.facts,.colours .haho-wrap,.get .haho-wrap{grid-template-columns:minmax(0,1fr)}
+ .hero .haho-wrap{min-height:0}
+ .grain{-webkit-mask-image:linear-gradient(#0001 420px,#000 640px);mask-image:linear-gradient(#0001 420px,#000 640px)}
+ .steps{grid-template-columns:minmax(0,1fr)}
+ .step{height:auto;max-height:620px}
+ .top nav{display:none}.top .haho-btn{margin-inline-start:auto}
+ .colours .say{padding-bottom:0}.colours .phone{width:min(320px,84%);margin-bottom:-40%}
+}
+@media(max-width:599px){
+ .hero{padding-top:104px}
+ .photo{border-radius:24px 24px 0 0}.tray{border-radius:0 0 24px 24px;padding:16px}
+ 
+ .face i{inset:-2px;border-radius:12px;border-width:2.5px}.face span{top:-16px;right:-16px;width:30px;height:30px;border-radius:10px}
+ .looks{gap:8px}.look i{border-radius:14px}
+ .themes{gap:16px 8px}.theme i{height:64px;padding:7px}
+ .step{padding:24px 24px 0;border-radius:24px}
+ .facts dl div{grid-template-columns:minmax(0,1fr)}
+ .scan{display:none}
+ .hero .haho-btn,.get .haho-btn{width:100%}.hero .haho-btn{justify-content:space-between}
+}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.name g,.step .phone,.face span,.grain{transition:none}}
