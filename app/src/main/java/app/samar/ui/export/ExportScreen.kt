@@ -11,12 +11,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -39,6 +40,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import app.samar.editor.EditorViewModel
@@ -51,17 +54,16 @@ import app.samar.export.batchBanner
 import app.samar.export.questionBody
 import app.samar.export.questionTitle
 import app.samar.ui.components.CompareSlider
-import app.samar.ui.components.HahoButton
-import app.samar.ui.components.HahoButtonKind
-import app.samar.ui.components.HahoCheckBanner
-import app.samar.ui.components.HahoDialog
-import app.samar.ui.components.HahoIconButton
-import app.samar.ui.components.HahoPillButton
-import app.samar.ui.components.HahoSettingRow
-import app.samar.ui.components.HahoToast
 import app.samar.ui.icons.SamarIcons
-import app.samar.ui.theme.Samar
-import app.samar.ui.theme.SamarShapes
+import id.hahostudio.compose.Haho
+import id.hahostudio.compose.HahoButton
+import id.hahostudio.compose.HahoButtonKind
+import id.hahostudio.compose.HahoCheckBanner
+import id.hahostudio.compose.HahoDialog
+import id.hahostudio.compose.HahoIconButton
+import id.hahostudio.compose.HahoPillButton
+import id.hahostudio.compose.HahoSettingRow
+import id.hahostudio.compose.HahoToast
 import kotlin.math.roundToInt
 
 /**
@@ -71,7 +73,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
-    val c = Samar.colors
+    val c = Haho.colors
     val context = LocalContext.current
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     fun done() {
@@ -120,15 +122,15 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                 .windowInsetsPadding(WindowInsets.statusBars),
         ) {
             Row(
-                Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 HahoIconButton(SamarIcons.Back, "Back", onClick = vm::closeExport)
                 Column(Modifier.weight(1f)) {
-                    Text("Export", style = Samar.type.screenTitle, color = c.ink, modifier = Modifier.semantics { heading() })
+                    Text("Export", style = Haho.type.screenTitle, color = c.ink, modifier = Modifier.semantics { heading() })
                     val sub = if (vm.isBatch) "${vm.batchUris.size} photos queued" else (vm.fileName ?: "JPEG export")
-                    Text(sub, style = Samar.type.mono, color = c.inkMuted, maxLines = 1)
+                    Text(sub, style = Haho.type.mono, color = c.inkMuted)
                 }
                 HahoPillButton(text = "Done", plain = true, onClick = ::done)
             }
@@ -145,14 +147,13 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                 if (before != null && after != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         CompareSlider(before = before, after = after, modifier = Modifier.fillMaxWidth())
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Drag bar to compare", style = Samar.type.mono, color = c.inkMuted)
-                            Text(
-                                if (options.keepOriginalResolution) "Original res" else "2048 px max",
-                                style = Samar.type.mono,
-                                color = c.inkMuted,
-                            )
-                        }
+                        PairOrStackText(
+                            start = "Drag bar to compare",
+                            end = if (options.keepOriginalResolution) "Original res" else "2048 px max",
+                            style = Haho.type.mono,
+                            color = c.inkMuted,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        )
                     }
                 }
 
@@ -172,33 +173,25 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .clip(SamarShapes.card)
-                        .background(c.surface, SamarShapes.card)
-                        .border(1.dp, c.line, SamarShapes.card),
+                        .clip(Haho.shapes.card)
+                        .background(c.surface, Haho.shapes.card)
+                        .border(1.dp, c.line, Haho.shapes.card),
                 ) {
                     val fxSummary = when (vm.effect) {
                         Effect.Solid -> "Solid full"
                         else -> "${vm.effect.label} ${(vm.intensity * 100).roundToInt()}%"
                     }
-                    Row(
-                        Modifier
+                    PairOrStackText(
+                        start = if (vm.isBatch) "${vm.batchUris.size} photos · $fxSummary"
+                        else "${vm.blurredCount} hidden · $fxSummary",
+                        end = if (options.removeMetadata) "No exif" else "Exif kept",
+                        style = Haho.type.monoStrong,
+                        color = c.ink,
+                        modifier = Modifier
                             .fillMaxWidth()
                             .background(c.surfaceQuiet)
                             .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            if (vm.isBatch) "${vm.batchUris.size} photos · $fxSummary"
-                            else "${vm.blurredCount} hidden · $fxSummary",
-                            style = Samar.type.monoStrong,
-                            color = c.ink,
-                        )
-                        Text(
-                            if (options.removeMetadata) "No exif" else "Exif kept",
-                            style = Samar.type.monoStrong,
-                            color = c.ink,
-                        )
-                    }
+                    )
                     HorizontalDivider(color = c.line)
                     HahoSettingRow(
                         title = "Remove location & camera info",
@@ -322,7 +315,6 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
             onConfirm = vm::hideAllAndContinue,
             onOutside = vm::cancelBatchPending,
             stacked = true,
-            titleIsHeading = true,
         )
     }
 
@@ -335,5 +327,38 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
             onDismiss = { confirmLeave = false },
             onConfirm = { confirmLeave = false; onDone() },
         )
+    }
+}
+
+/** Shows two short labels side by side when both fit on one line, otherwise stacks them. */
+@Composable
+private fun PairOrStackText(
+    start: String,
+    end: String,
+    style: TextStyle,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier) {
+        val startW = with(density) {
+            measurer.measure(start, style, maxLines = 1, softWrap = false).size.width.toDp()
+        }
+        val endW = with(density) {
+            measurer.measure(end, style, maxLines = 1, softWrap = false).size.width.toDp()
+        }
+        val gap = 12.dp
+        if (startW + gap + endW <= maxWidth) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(start, style = style, color = color, maxLines = 1, softWrap = false)
+                Text(end, style = style, color = color, maxLines = 1, softWrap = false)
+            }
+        } else {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(start, style = style, color = color)
+                Text(end, style = style, color = color)
+            }
+        }
     }
 }

@@ -36,8 +36,10 @@ import app.samar.ui.home.RecentPhoto
 import app.samar.ui.recent.RecentScreen
 import app.samar.ui.settings.SettingsScreen
 import app.samar.ui.share.QuickShareScreen
-import app.samar.ui.theme.SamarTheme
 import app.samar.update.Updater
+import id.hahostudio.compose.HahoMode
+import id.hahostudio.compose.HahoTheme
+import id.hahostudio.compose.HahoThemeId
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -131,7 +133,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            SamarTheme(darkTheme = isDark) {
+            val hahoMode = when (themeMode) {
+                ThemeMode.System -> HahoMode.System
+                ThemeMode.Light -> HahoMode.Light
+                ThemeMode.Dark -> HahoMode.Dark
+            }
+            HahoTheme(theme = HahoThemeId.Studio, mode = hahoMode) {
                 val qs = quickShareUri
                 val current = editing
                 when {

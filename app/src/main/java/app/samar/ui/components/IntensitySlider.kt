@@ -26,9 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import app.samar.ui.theme.HahoBrand
-import app.samar.ui.theme.Samar
-import app.samar.ui.theme.SamarShapes
+import id.hahostudio.compose.Haho
 import kotlin.math.roundToInt
 
 /** Haho range slider: crisp flat track, action circle thumb, mono percentage pill. */
@@ -40,20 +38,20 @@ fun IntensitySlider(
     onChangeFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = Samar.colors
+    val c = Haho.colors
     val percent = (value * 100).roundToInt()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
             Modifier.fillMaxWidth().clearAndSetSemantics { },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Intensity", style = Samar.type.uiStrong, color = c.ink, modifier = Modifier.weight(1f))
+            Text("Intensity", style = Haho.type.uiStrong, color = c.ink, modifier = Modifier.weight(1f))
             Box(
                 Modifier
-                    .background(c.surfaceQuiet, SamarShapes.pill)
+                    .background(c.surfaceQuiet, Haho.shapes.pill)
                     .padding(horizontal = 9.dp, vertical = 3.dp),
             ) {
-                Text("$percent%", style = Samar.type.monoStrong, color = c.ink)
+                Text("$percent%", style = Haho.type.monoStrong, color = c.ink)
             }
         }
         Slider(
@@ -81,9 +79,9 @@ fun IntensitySlider(
                 val f = ((state.value - state.valueRange.start) / (state.valueRange.endInclusive - state.valueRange.start)).coerceIn(0f, 1f)
                 Canvas(Modifier.fillMaxWidth().height(8.dp)) {
                     val r = CornerRadius(size.height / 2f)
-                    drawRoundRect(HahoBrand.Wire, size = size, cornerRadius = r)
+                    drawRoundRect(c.wire, size = size, cornerRadius = r)
                     drawRoundRect(
-                        color = if (c.isDark) HahoBrand.OffWhite else HahoBrand.Night,
+                        color = if (c.isDark) c.offWhite else c.night,
                         topLeft = Offset.Zero,
                         size = Size(size.width * f, size.height),
                         cornerRadius = r,

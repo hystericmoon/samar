@@ -75,16 +75,14 @@ import app.samar.effects.EffectRenderer
 import app.samar.ui.components.EffectRow
 import app.samar.ui.components.FaceBadgeToggle
 import app.samar.ui.components.FaceBrackets
-import app.samar.ui.components.HahoButton
-import app.samar.ui.components.HahoCheckBanner
-import app.samar.ui.components.HahoIconButton
-import app.samar.ui.components.HahoPillButton
-import app.samar.ui.components.HahoSegment
+import id.hahostudio.compose.HahoButton
+import id.hahostudio.compose.HahoCheckBanner
+import id.hahostudio.compose.HahoIconButton
+import id.hahostudio.compose.HahoPillButton
+import id.hahostudio.compose.HahoSegment
 import app.samar.ui.components.IntensitySlider
 import app.samar.ui.icons.SamarIcons
-import app.samar.ui.theme.HahoBrand
-import app.samar.ui.theme.Samar
-import app.samar.ui.theme.SamarShapes
+import id.hahostudio.compose.Haho
 import kotlin.math.roundToInt
 
 private enum class EditorTab { Style, Detect }
@@ -96,7 +94,7 @@ private enum class EditorTab { Style, Detect }
  */
 @Composable
 fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
-    val c = Samar.colors
+    val c = Haho.colors
     var activeTab by remember { mutableStateOf(EditorTab.Style) }
 
     Column(
@@ -121,7 +119,7 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
                 }
                 Text(
                     title,
-                    style = Samar.type.screenTitle,
+                    style = Haho.type.screenTitle,
                     color = c.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -133,7 +131,7 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
                     val zoomStr = String.format("%.1f×", vm.viewZoom)
                     listOfNotNull(vm.fileName, zoomStr).joinToString(" · ")
                 }
-                Text(meta, style = Samar.type.mono, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(meta, style = Haho.type.mono, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             HahoPillButton(text = "Undo", onClick = vm::undo, plain = true, enabled = vm.canUndo)
             HahoPillButton(
@@ -161,7 +159,7 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
                 vm.failed -> Text(
                     if (vm.fromRecent) "The original photo isn't available anymore. It may have been deleted or moved."
                     else "Couldn't open this photo.",
-                    style = Samar.type.body,
+                    style = Haho.type.body,
                     color = c.inkMuted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 24.dp),
@@ -179,9 +177,9 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
                     onViewportChange = vm::setViewport,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(SamarShapes.card)
-                        .background(HahoBrand.Night, SamarShapes.card)
-                        .border(1.dp, c.line, SamarShapes.card),
+                        .clip(Haho.shapes.card)
+                        .background(c.night, Haho.shapes.card)
+                        .border(1.dp, c.line, Haho.shapes.card),
                 )
             }
         }
@@ -190,9 +188,9 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(SamarShapes.sheet)
-                .background(c.surface, SamarShapes.sheet)
-                .border(1.dp, c.line, SamarShapes.sheet)
+                .clip(Haho.shapes.sheet)
+                .background(c.surface, Haho.shapes.sheet)
+                .border(1.dp, c.line, Haho.shapes.sheet)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -237,7 +235,7 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun BatchFilmstrip(vm: EditorViewModel) {
-    val c = Samar.colors
+    val c = Haho.colors
     Row(
         Modifier
             .fillMaxWidth()
@@ -257,7 +255,7 @@ private fun BatchFilmstrip(vm: EditorViewModel) {
                     .background(c.surfaceSunk, RoundedCornerShape(12.dp))
                     .border(
                         width = if (current) 2.5.dp else 1.dp,
-                        color = if (current) (if (c.isDark) HahoBrand.Lime else c.ink) else c.line,
+                        color = if (current) (if (c.isDark) c.lime else c.ink) else c.line,
                         shape = RoundedCornerShape(12.dp),
                     )
                     .clickable(role = Role.Button) { vm.selectBatchIndex(idx) },
@@ -276,10 +274,10 @@ private fun BatchFilmstrip(vm: EditorViewModel) {
                         .padding(4.dp)
                         .size(9.dp)
                         .background(
-                            if (blurred == null || blurred > 0) HahoBrand.Lime else c.butter,
+                            if (blurred == null || blurred > 0) c.lime else c.butter,
                             CircleShape,
                         )
-                        .border(1.dp, HahoBrand.Night, CircleShape),
+                        .border(1.dp, c.night, CircleShape),
                 )
             }
         }
@@ -293,14 +291,14 @@ private fun BatchFilmstrip(vm: EditorViewModel) {
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Apply to all", style = Samar.type.caption, color = c.ink, maxLines = 1)
+            Text("Apply to all", style = Haho.type.caption, color = c.ink, maxLines = 1)
         }
     }
 }
 
 @Composable
 private fun StylePanel(vm: EditorViewModel) {
-    val c = Samar.colors
+    val c = Haho.colors
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         EffectRow(
             selected = vm.effect,
@@ -327,18 +325,18 @@ private fun StylePanel(vm: EditorViewModel) {
 
 @Composable
 private fun SolidPaletteRow(selected: Int, onSelect: (Int) -> Unit) {
-    val c = Samar.colors
+    val c = Haho.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Fill colour", style = Samar.type.uiStrong, color = c.ink, modifier = Modifier.weight(1f))
-            Box(Modifier.background(c.surfaceQuiet, SamarShapes.pill).padding(horizontal = 9.dp, vertical = 3.dp)) {
-                Text("Always full", style = Samar.type.mono, color = c.ink)
+            Text("Fill colour", style = Haho.type.uiStrong, color = c.ink, modifier = Modifier.weight(1f))
+            Box(Modifier.background(c.surfaceQuiet, Haho.shapes.pill).padding(horizontal = 9.dp, vertical = 3.dp)) {
+                Text("Always full", style = Haho.type.mono, color = c.ink)
             }
         }
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EffectRenderer.SOLID_COLORS.forEach { (name, argb) ->
                 val on = argb == selected
-                val ring = if (c.isDark) HahoBrand.Lime else c.ink
+                val ring = if (c.isDark) c.lime else c.ink
                 Box(
                     Modifier
                         .weight(1f)
@@ -362,7 +360,7 @@ private fun SolidPaletteRow(selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 private fun DetectPanel(vm: EditorViewModel) {
-    val c = Samar.colors
+    val c = Haho.colors
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -387,7 +385,7 @@ private fun DetectPanel(vm: EditorViewModel) {
         if (vm.faces.isEmpty()) {
             Text(
                 "No faces found. Long-press the photo or tap + Add to blur any area.",
-                style = Samar.type.caption,
+                style = Haho.type.caption,
                 color = c.inkMuted,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
@@ -423,8 +421,8 @@ private fun DetectPanel(vm: EditorViewModel) {
                             }
                         }
                         Column(Modifier.weight(1f)) {
-                            Text(if (face.manual) "Area ${idx + 1}" else "Face ${idx + 1}", style = Samar.type.uiStrong, color = c.ink)
-                            Text(if (face.blurred) "Hidden" else "Visible", style = Samar.type.caption, color = c.inkMuted)
+                            Text(if (face.manual) "Area ${idx + 1}" else "Face ${idx + 1}", style = Haho.type.uiStrong, color = c.ink)
+                            Text(if (face.blurred) "Hidden" else "Visible", style = Haho.type.caption, color = c.inkMuted)
                         }
                         HahoPillButton(
                             text = if (face.blurred) "Hidden" else "Show",

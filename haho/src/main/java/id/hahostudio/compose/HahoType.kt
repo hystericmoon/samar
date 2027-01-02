@@ -1,4 +1,4 @@
-package app.samar.ui.theme
+package id.hahostudio.compose
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -10,7 +10,6 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.samar.R
 
 /** Haho Studio variable typography: Mona Sans (headings/buttons), Inter (UI/body), JetBrains Mono (data/names). */
 @OptIn(ExperimentalTextApi::class)
@@ -78,9 +77,9 @@ val JetBrainsMono = FontFamily(
     ),
 )
 
-/** Haho type scale — minimum 12sp, tabular figures on mono numbers. */
+/** Haho type scale copied from Samar — minimum 12sp, tabular figures on mono numbers. */
 @Immutable
-data class SamarType(
+data class HahoType(
     val hero: TextStyle,
     val wordmark: TextStyle,
     val title2: TextStyle,
@@ -96,59 +95,94 @@ data class SamarType(
     val monoStrong: TextStyle,
 )
 
-val DefaultType = SamarType(
+val DefaultHahoType = HahoType(
     hero = TextStyle(
-        fontFamily = MonaSansDisplay, fontWeight = FontWeight.SemiBold,
-        fontSize = 34.sp, lineHeight = 35.sp, letterSpacing = (-0.03).em,
+        fontFamily = MonaSansDisplay,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 34.sp,
+        lineHeight = 35.sp,
+        letterSpacing = (-0.03).em,
     ),
     wordmark = TextStyle(
-        fontFamily = MonaSansDisplay, fontWeight = FontWeight.Bold,
-        fontSize = 21.sp, lineHeight = 24.sp, letterSpacing = (-0.025).em,
+        fontFamily = MonaSansDisplay,
+        fontWeight = FontWeight.Bold,
+        fontSize = 21.sp,
+        lineHeight = 24.sp,
+        letterSpacing = (-0.025).em,
     ),
     title2 = TextStyle(
-        fontFamily = MonaSansDisplay, fontWeight = FontWeight.Bold,
-        fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = (-0.02).em,
+        fontFamily = MonaSansDisplay,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
+        lineHeight = 26.sp,
+        letterSpacing = (-0.02).em,
     ),
     title3 = TextStyle(
-        fontFamily = MonaSansDisplay, fontWeight = FontWeight.Bold,
-        fontSize = 18.sp, lineHeight = 22.sp, letterSpacing = (-0.015).em,
+        fontFamily = MonaSansDisplay,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        lineHeight = 22.sp,
+        letterSpacing = (-0.015).em,
     ),
     screenTitle = TextStyle(
-        fontFamily = MonaSansDisplay, fontWeight = FontWeight.Bold,
-        fontSize = 17.sp, lineHeight = 21.sp, letterSpacing = (-0.015).em,
+        fontFamily = MonaSansDisplay,
+        fontWeight = FontWeight.Bold,
+        fontSize = 17.sp,
+        lineHeight = 21.sp,
+        letterSpacing = (-0.015).em,
     ),
     button = TextStyle(
-        fontFamily = MonaSansButton, fontWeight = FontWeight.SemiBold,
-        fontSize = 15.5.sp, lineHeight = 20.sp, letterSpacing = (-0.01).em,
+        fontFamily = MonaSansButton,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.5.sp,
+        lineHeight = 20.sp,
+        letterSpacing = (-0.01).em,
     ),
     buttonSmall = TextStyle(
-        fontFamily = MonaSansButton, fontWeight = FontWeight.SemiBold,
-        fontSize = 13.5.sp, lineHeight = 16.sp, letterSpacing = (-0.005).em,
+        fontFamily = MonaSansButton,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.5.sp,
+        lineHeight = 16.sp,
+        letterSpacing = (-0.005).em,
     ),
     body = TextStyle(
-        fontFamily = Inter, fontWeight = FontWeight.Normal,
-        fontSize = 15.sp, lineHeight = 21.sp,
+        fontFamily = Inter,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
     ),
     ui = TextStyle(
-        fontFamily = Inter, fontWeight = FontWeight.Normal,
-        fontSize = 14.sp, lineHeight = 20.sp,
+        fontFamily = Inter,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
     ),
     uiStrong = TextStyle(
-        fontFamily = Inter, fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp, lineHeight = 19.sp,
+        fontFamily = Inter,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 19.sp,
     ),
     caption = TextStyle(
-        fontFamily = Inter, fontWeight = FontWeight.Medium,
-        fontSize = 12.sp, lineHeight = 16.sp,
+        fontFamily = Inter,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
     ),
     mono = TextStyle(
-        fontFamily = JetBrainsMono, fontWeight = FontWeight.Medium,
-        fontSize = 12.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum",
+        fontFamily = JetBrainsMono,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontFeatureSettings = "tnum",
     ),
     monoStrong = TextStyle(
-        fontFamily = JetBrainsMono, fontWeight = FontWeight.SemiBold,
-        fontSize = 12.5.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum",
+        fontFamily = JetBrainsMono,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.5.sp,
+        lineHeight = 16.sp,
+        fontFeatureSettings = "tnum",
     ),
 )
 
-val LocalSamarType = staticCompositionLocalOf { DefaultType }
+val LocalHahoType = staticCompositionLocalOf { DefaultHahoType }

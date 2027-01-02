@@ -23,8 +23,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.samar.editor.FaceRegion
 import app.samar.ui.icons.SamarIcons
-import app.samar.ui.theme.HahoBrand
-import app.samar.ui.theme.Overlay
+import id.hahostudio.compose.Haho
 
 /** Swiss corner-bracket marks around every detected/manual face. */
 @Composable
@@ -34,6 +33,7 @@ fun FaceBrackets(
     scale: Float,
     modifier: Modifier = Modifier,
 ) {
+    val c = Haho.colors
     Canvas(modifier) {
         val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
         val cornerLen = 11.dp.toPx()
@@ -47,13 +47,13 @@ fun FaceBrackets(
             val arm = minOf(cornerLen, (r - l) * 0.3f, (b - t) * 0.3f)
 
             drawRect(
-                color = HahoBrand.Night.copy(alpha = if (f.blurred) 0.55f else 0.75f),
+                color = c.night.copy(alpha = if (f.blurred) 0.55f else 0.75f),
                 topLeft = Offset(l - 1.dp.toPx(), t - 1.dp.toPx()),
                 size = androidx.compose.ui.geometry.Size((r - l) + 2.dp.toPx(), (b - t) + 2.dp.toPx()),
                 style = Stroke(strokeBg, pathEffect = if (f.blurred) null else dash),
             )
 
-            val col = if (f.blurred) Overlay.Highlight else Overlay.Light
+            val col = if (f.blurred) c.lime else c.offWhite
             fun corner(x: Float, y: Float, dx: Float, dy: Float) {
                 drawLine(col, Offset(x, y), Offset(x + dx, y), strokeMain, StrokeCap.Round)
                 drawLine(col, Offset(x, y), Offset(x, y + dy), strokeMain, StrokeCap.Round)
@@ -74,6 +74,7 @@ fun FaceBadgeToggle(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val c = Haho.colors
     Box(
         modifier
             .size(48.dp)
@@ -88,14 +89,14 @@ fun FaceBadgeToggle(
         Box(
             Modifier
                 .size(26.dp)
-                .background(if (blurred) Overlay.Highlight else Overlay.Light, shape)
-                .border(2.dp, Overlay.Ink, shape),
+                .background(if (blurred) c.lime else c.offWhite, shape)
+                .border(2.dp, c.night, shape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = if (blurred) SamarIcons.Check else SamarIcons.Plus,
                 contentDescription = null,
-                tint = Overlay.Ink,
+                tint = c.night,
                 modifier = Modifier.size(14.dp),
             )
         }

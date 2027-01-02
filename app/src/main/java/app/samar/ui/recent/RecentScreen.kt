@@ -49,17 +49,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.samar.ui.components.HahoButton
-import app.samar.ui.components.HahoButtonKind
-import app.samar.ui.components.HahoDialog
-import app.samar.ui.components.HahoIconButton
-import app.samar.ui.components.HahoPillButton
+import id.hahostudio.compose.HahoButton
+import id.hahostudio.compose.HahoButtonKind
+import id.hahostudio.compose.HahoDialog
+import id.hahostudio.compose.HahoIconButton
+import id.hahostudio.compose.HahoPillButton
 import app.samar.ui.components.RecentThumb
 import app.samar.ui.home.RecentPhoto
 import app.samar.ui.icons.SamarIcons
-import app.samar.ui.theme.HahoBrand
-import app.samar.ui.theme.Samar
-import app.samar.ui.theme.SamarShapes
+import id.hahostudio.compose.Haho
 
 /**
  * Full Recent screen with effect filter chips, 2-column photo cards, circular coral Remove
@@ -73,7 +71,7 @@ fun RecentScreen(
     onRemove: (RecentPhoto) -> Unit,
     onClearAll: () -> Unit,
 ) {
-    val c = Samar.colors
+    val c = Haho.colors
     var editMode by rememberSaveable { mutableStateOf(false) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf("All") }
@@ -97,8 +95,8 @@ fun RecentScreen(
         ) {
             HahoIconButton(SamarIcons.Back, "Back", onClick = onBack)
             Column(Modifier.weight(1f)) {
-                Text("Recent", style = Samar.type.screenTitle, color = c.ink, modifier = Modifier.semantics { heading() })
-                Text("${items.size} saved locally", style = Samar.type.mono, color = c.inkMuted)
+                Text("Recent", style = Haho.type.screenTitle, color = c.ink, modifier = Modifier.semantics { heading() })
+                Text("${items.size} saved locally", style = Haho.type.mono, color = c.inkMuted)
             }
             if (items.isNotEmpty()) {
                 HahoPillButton(text = if (editing) "Done" else "Edit", plain = true, onClick = { editMode = !editMode })
@@ -118,22 +116,22 @@ fun RecentScreen(
                 ) {
                     Canvas(Modifier.size(56.dp)) {
                         val s = size.width
-                        drawRoundRect(HahoBrand.Deep, Offset(s * 0.1f, s * 0.1f), Size(s * 0.36f, s * 0.36f), CornerRadius(6f))
+                        drawRoundRect(c.deep, Offset(s * 0.1f, s * 0.1f), Size(s * 0.36f, s * 0.36f), CornerRadius(6f))
                         val arch = Path().apply {
                             moveTo(s * 0.54f, s * 0.46f); lineTo(s * 0.54f, s * 0.28f)
                             arcTo(Rect(s * 0.54f, s * 0.1f, s * 0.9f, s * 0.46f), 180f, 180f, false)
                             lineTo(s * 0.9f, s * 0.46f); close()
                         }
-                        drawPath(arch, HahoBrand.Wire)
+                        drawPath(arch, c.wire)
                         val tri = Path().apply { moveTo(s * 0.1f, s * 0.54f); lineTo(s * 0.46f, s * 0.9f); lineTo(s * 0.1f, s * 0.9f); close() }
-                        drawPath(tri, HahoBrand.Night)
-                        drawRect(HahoBrand.Lime, Offset(s * 0.54f, s * 0.54f), Size(s * 0.36f, s * 0.36f))
+                        drawPath(tri, c.night)
+                        drawRect(c.lime, Offset(s * 0.54f, s * 0.54f), Size(s * 0.36f, s * 0.36f))
                     }
                 }
-                Text("No saved photos yet", style = Samar.type.title3, color = c.ink)
+                Text("No saved photos yet", style = Haho.type.title3, color = c.ink)
                 Text(
                     "Photos you save stay listed here so you can adjust them later.",
-                    style = Samar.type.ui,
+                    style = Haho.type.ui,
                     color = c.inkMuted,
                     textAlign = TextAlign.Center,
                 )
@@ -164,9 +162,9 @@ fun RecentScreen(
                 items(filtered, key = { it.id }) { photo ->
                     Column(
                         Modifier
-                            .clip(SamarShapes.card)
-                            .background(c.surface, SamarShapes.card)
-                            .border(1.dp, c.line, SamarShapes.card)
+                            .clip(Haho.shapes.card)
+                            .background(c.surface, Haho.shapes.card)
+                            .border(1.dp, c.line, Haho.shapes.card)
                             .clickable(enabled = !editing, role = Role.Button, onClickLabel = "Open in editor") { onOpen(photo) }
                             .padding(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -182,10 +180,10 @@ fun RecentScreen(
                                 Modifier
                                     .align(Alignment.BottomStart)
                                     .padding(8.dp)
-                                    .background(HahoBrand.Night, SamarShapes.pill)
+                                    .background(c.night, Haho.shapes.pill)
                                     .padding(horizontal = 8.dp, vertical = 3.dp),
                             ) {
-                                Text("${photo.facesHidden} hidden", style = Samar.type.mono, color = HahoBrand.OffWhite)
+                                Text("${photo.facesHidden} hidden", style = Haho.type.mono, color = c.offWhite)
                             }
                             if (editing) {
                                 Box(
@@ -194,7 +192,7 @@ fun RecentScreen(
                                         .padding(6.dp)
                                         .size(30.dp)
                                         .background(c.coral, CircleShape)
-                                        .border(2.dp, HahoBrand.Night, CircleShape)
+                                        .border(2.dp, c.night, CircleShape)
                                         .clickable(role = Role.Button) { onRemove(photo) }
                                         .semantics { contentDescription = "Remove from Recent" },
                                     contentAlignment = Alignment.Center,
@@ -208,10 +206,10 @@ fun RecentScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(photo.effectName, style = Samar.type.uiStrong, color = c.ink, maxLines = 1)
+                            Text(photo.effectName, style = Haho.type.uiStrong, color = c.ink, maxLines = 1)
                             Text(
                                 photo.savedLabel.removePrefix("saved "),
-                                style = Samar.type.mono,
+                                style = Haho.type.mono,
                                 color = c.inkMuted,
                                 maxLines = 1,
                             )
@@ -232,7 +230,7 @@ fun RecentScreen(
                 ) {
                     Text(
                         "Removing photos here keeps the saved copies in your gallery.",
-                        style = Samar.type.caption,
+                        style = Haho.type.caption,
                         color = c.inkMuted,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),

@@ -18,8 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.samar.R
-import app.samar.ui.theme.HahoBrand
-import app.samar.ui.theme.Samar
+import id.hahostudio.compose.Haho
 
 /**
  * The "Smear" logo mark (see DESIGN_BRIEF.md "Logo").
@@ -29,7 +28,7 @@ import app.samar.ui.theme.Samar
 fun SamarLogoMark(
     modifier: Modifier = Modifier,
     size: Dp = 18.dp,
-    color: Color = Samar.colors.ink,
+    color: Color = Haho.colors.ink,
 ) {
     Icon(
         painter = painterResource(
@@ -48,9 +47,9 @@ fun SamarBrandBadge(
     showWordmark: Boolean = true,
     badgeSize: Dp = 30.dp,
 ) {
-    val c = Samar.colors
-    val badgeBg = if (c.isDark) HahoBrand.OffWhite else HahoBrand.Night
-    val badgeFg = if (c.isDark) HahoBrand.Night else HahoBrand.Lime
+    val c = Haho.colors
+    val badgeBg = if (c.isDark) c.offWhite else c.night
+    val badgeFg = if (c.isDark) c.night else c.lime
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = "samar" },
         verticalAlignment = Alignment.CenterVertically,
@@ -65,7 +64,7 @@ fun SamarBrandBadge(
             SamarLogoMark(size = badgeSize * 0.7f, color = badgeFg)
         }
         if (showWordmark) {
-            Text("samar", style = Samar.type.wordmark, color = c.ink)
+            Text("samar", style = Haho.type.wordmark, color = c.ink)
         }
     }
 }

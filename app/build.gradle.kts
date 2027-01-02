@@ -52,9 +52,19 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.systemProperty("robolectric.graphicsMode", "NATIVE")
+            it.systemProperty("samar.capturePhase", System.getProperty("samar.capturePhase") ?: "")
+            it.systemProperty("samar.projectDir", rootDir.absolutePath)
+        }
+    }
 }
 
 dependencies {
+    implementation(project(":haho"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
@@ -66,5 +76,9 @@ dependencies {
     // Bundled model: works offline, no download from Google Play services.
     implementation(libs.mlkit.face.detection)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 }

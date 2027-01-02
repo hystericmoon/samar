@@ -2,6 +2,7 @@ package app.samar.data
 
 import android.content.Context
 import app.samar.R
+import id.hahostudio.compose.R as HahoR
 
 /** One font or library samar ships, with the licence text to show for it. */
 data class Notice(val name: String, val text: String)
@@ -16,18 +17,18 @@ data class Notices(val fonts: List<Notice>, val libraries: List<Notice>)
 object NoticesLoader {
     fun load(context: Context): Notices {
         val res = context.resources
-        fun raw(id: Int) = res.openRawResource(id).use { it.readBytes() }
+        fun raw(resObj: android.content.res.Resources, id: Int) = resObj.openRawResource(id).use { it.readBytes() }
 
-        val apache = raw(R.raw.apache_2_0).decodeToString()
+        val apache = raw(res, R.raw.apache_2_0).decodeToString()
         val fonts = listOf(
-            Notice("Mona Sans", raw(R.raw.ofl_mona_sans).decodeToString()),
-            Notice("Inter", raw(R.raw.ofl_inter).decodeToString()),
-            Notice("JetBrains Mono", raw(R.raw.ofl_jetbrains_mono).decodeToString()),
+            Notice("Mona Sans", raw(res, HahoR.raw.ofl_mona_sans).decodeToString()),
+            Notice("Inter", raw(res, HahoR.raw.ofl_inter).decodeToString()),
+            Notice("JetBrains Mono", raw(res, HahoR.raw.ofl_jetbrains_mono).decodeToString()),
         )
 
         // Metadata lines are "start:length Name"; start and length are byte offsets.
-        val texts = raw(R.raw.third_party_licenses)
-        val libraries = raw(R.raw.third_party_license_metadata).decodeToString()
+        val texts = raw(res, R.raw.third_party_licenses)
+        val libraries = raw(res, R.raw.third_party_license_metadata).decodeToString()
             .lineSequence()
             .filter { it.isNotBlank() }
             .mapNotNull { line ->
