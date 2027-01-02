@@ -151,7 +151,6 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                 ) {
                     val fxSummary = when (vm.effect) {
                         Effect.Solid -> "Solid full"
-                        Effect.Shapes -> "Shapes ${vm.paperShape.label}"
                         else -> "${vm.effect.label} ${(vm.intensity * 100).roundToInt()}%"
                     }
                     Row(
