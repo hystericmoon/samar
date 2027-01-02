@@ -78,7 +78,8 @@ object Exporter {
             EffectRenderer.renderInPlace(photo, scaled, effect, intensity, solidColor)
 
             withContext(Dispatchers.IO) {
-                file.outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+                val written = file.outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+                if (!written) throw IOException("The photo could not be written")
                 // Bitmap.compress writes no EXIF at all, so the file is already clean.
                 if (!options.removeMetadata) copyMetadata(context, source, file)
             }

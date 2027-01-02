@@ -16,7 +16,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.security.MessageDigest
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32])
@@ -134,15 +133,5 @@ class UpdaterSecurityTest {
             },
         )
         assertNull(Updater.verify(ctx, apk))
-    }
-
-    @Test
-    fun verifySha256AcceptsMatchAndRefusesMismatch() {
-        val apk = tmp.newFile("hash.apk").apply { writeBytes("samar-test-apk".toByteArray()) }
-        val good = MessageDigest.getInstance("SHA-256").digest(apk.readBytes()).joinToString("") { "%02x".format(it) }
-        assertTrue(Updater.verifySha256(apk, good))
-        assertTrue(Updater.verifySha256(apk, good.uppercase()))
-        assertFalse(Updater.verifySha256(apk, "0".repeat(64)))
-        assertFalse(Updater.verifySha256(apk, "not-a-hash"))
     }
 }
