@@ -1,8 +1,11 @@
 package app.samar.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,17 +18,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.samar.R
+import app.samar.ui.theme.HahoBrand
 import app.samar.ui.theme.Samar
 
 /**
- * The "Smear" logo mark. Defaults to the accent colour.
+ * The "Smear" logo mark (see DESIGN_BRIEF.md "Logo").
  * At 24dp and under it uses the simpler drawing with two cuts a side.
  */
 @Composable
 fun SamarLogoMark(
     modifier: Modifier = Modifier,
-    size: Dp = 32.dp,
-    color: Color = Samar.colors.accent,
+    size: Dp = 18.dp,
+    color: Color = Samar.colors.ink,
 ) {
     Icon(
         painter = painterResource(
@@ -37,15 +41,31 @@ fun SamarLogoMark(
     )
 }
 
-/** Logo mark plus the lowercase "samar" wordmark, as in the Home top bar. */
+/** Rounded-square badge with the mark + lowercase Mona Sans "samar" wordmark. */
 @Composable
-fun SamarWordmark(modifier: Modifier = Modifier) {
+fun SamarBrandBadge(
+    modifier: Modifier = Modifier,
+    showWordmark: Boolean = true,
+    badgeSize: Dp = 30.dp,
+) {
+    val c = Samar.colors
+    val badgeBg = if (c.isDark) HahoBrand.OffWhite else HahoBrand.Night
+    val badgeFg = if (c.isDark) HahoBrand.Night else HahoBrand.Lime
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = "samar" },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SamarLogoMark(size = 32.dp)
-        Text(text = "samar", style = Samar.type.wordmark, color = Samar.colors.text)
+        Box(
+            Modifier
+                .size(badgeSize)
+                .background(badgeBg, RoundedCornerShape(badgeSize * 0.32f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            SamarLogoMark(size = badgeSize * 0.7f, color = badgeFg)
+        }
+        if (showWordmark) {
+            Text("samar", style = Samar.type.wordmark, color = c.ink)
+        }
     }
 }

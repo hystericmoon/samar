@@ -20,8 +20,9 @@ object NoticesLoader {
 
         val apache = raw(R.raw.apache_2_0).decodeToString()
         val fonts = listOf(
-            Notice("Bricolage Grotesque", raw(R.raw.ofl_bricolage_grotesque).decodeToString()),
-            Notice("Instrument Sans", raw(R.raw.ofl_instrument_sans).decodeToString()),
+            Notice("Mona Sans", raw(R.raw.ofl_mona_sans).decodeToString()),
+            Notice("Inter", raw(R.raw.ofl_inter).decodeToString()),
+            Notice("JetBrains Mono", raw(R.raw.ofl_jetbrains_mono).decodeToString()),
         )
 
         // Metadata lines are "start:length Name"; start and length are byte offsets.

@@ -1,24 +1,21 @@
 package app.samar.ui.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.spring
+import android.graphics.Bitmap
+import android.graphics.RectF
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,219 +25,180 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.samar.editor.FaceRegion
 import app.samar.effects.Effect
-import app.samar.ui.components.ClayPerson.drawClayPerson
+import app.samar.effects.EffectRenderer
+import app.samar.ui.theme.HahoBrand
 import app.samar.ui.theme.Samar
-
-/** Swatch circle diameter. */
-private val SwatchSize = 56.dp
-
-/** Strength used for the swatch previews; a bit above default so it reads at this size. */
-private const val SWATCH_INTENSITY = 0.85f
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.min
 
 /**
- * Horizontally scrolling row of effect swatches. The row bleeds to the screen edges,
- * so the last swatch is cut off as a "scrolls" cue.
+ * Six tactile rounded-square effect tiles showing REAL cropped photo previews from the active photo
+ * for Blur / Glass / Smear / Pixel, plus crisp Haho geometric tiles for Solid & Shapes.
  */
 @Composable
 fun EffectRow(
     selected: Effect,
     onSelect: (Effect) -> Unit,
+    previewSource: Bitmap? = null,
+    sampleFace: FaceRegion? = null,
     modifier: Modifier = Modifier,
 ) {
-    // The soft-3D clay person from the Home hero, rendered once per effect with the real effect code.
-    val density = LocalDensity.current
-    val px = with(density) { SwatchSize.roundToPx() }
-    var faces by remember { mutableStateOf<Map<Effect, ImageBitmap>?>(null) }
-    LaunchedEffect(px) { faces = renderBlurredFaces(px, density, SWATCH_INTENSITY) }
-
-    LazyRow(
-        modifier = modifier.selectableGroup(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        items(Effect.entries) { effect ->
-            EffectSwatch(
-                effect = effect,
-                selected = effect == selected,
-                onClick = { onSelect(effect) },
-                face = faces?.get(effect),
-            )
+    var crops by remember(previewSource, sampleFace) { mutableStateOf<Map<Effect, ImageBitmap>>(emptyMap()) }
+    LaunchedEffect(previewSource, sampleFace) {
+        if (previewSource == null) return@LaunchedEffect
+        crops = withContext(Dispatchers.Default) {
+            buildEffectCrops(previewSource, sampleFace)
         }
     }
-}
 
-/**
- * 56dp clay-person circle in a 72dp slot, with a glass sheen like a marble.
- * 56dp rounded-square clay-person tile in a 72dp slot, with a glass sheen.
- * Selected = 3dp gap + 3dp ring with a soft glow, in the emphasis colour (Neon in dark, Navy in light); on selection it pops up slightly
- * and the person glances left and right once with a small head tilt. Still when "Remove animations" is on.
- */
-@Composable
-fun EffectSwatch(
-    effect: Effect,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    face: ImageBitmap? = null,
-) {
     val c = Samar.colors
-    val context = LocalContext.current
-    val still = remember { animationsOff(context) }
+    val tileShape = RoundedCornerShape(14.dp)
 
-    val scale by animateFloatAsState(
-        if (selected) 1.06f else 1f,
-        if (still) spring(stiffness = Spring.StiffnessHigh)
-        else spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow),
-        label = "swatchPop",
-    )
-    val ring by animateFloatAsState(if (selected) 1f else 0f, label = "swatchRing")
-    val turn = remember { Animatable(0f) }
-    // Skip the glance for the swatch that is selected when the editor first opens.
-    var seen by remember { mutableStateOf(false) }
-    LaunchedEffect(selected) {
-        if (selected && seen && !still) {
-            turn.animateTo(0f, keyframes {
-                durationMillis = 620
-                -0.8f at 140 using FastOutSlowInEasing
-                0.8f at 380 using FastOutSlowInEasing
-                0f at 620 using FastOutSlowInEasing
-            })
-        }
-        seen = true
-    }
-
-    Column(
-        modifier
-            .width(72.dp)
-            .alpha(if (effect.available) 1f else 0.38f)
-            .selectable(
-                selected = selected,
-                enabled = effect.available,
-                role = Role.RadioButton,
-                onClick = onClick,
-            )
-            .semantics { if (!effect.available) stateDescription = "Not available" },
-        horizontalAlignment = Alignment.CenterHorizontally,
+    androidx.compose.foundation.layout.Row(
+        modifier = modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-            val accent = c.emphasis
-            val outline = glassHairline()
-            Canvas(
+        Effect.entries.forEach { effect ->
+            val on = effect == selected
+            val ringColor = if (c.isDark) HahoBrand.Lime else c.ink
+            Column(
                 Modifier
-                    .size(68.dp)
-                    .graphicsLayer { scaleX = scale; scaleY = scale },
+                    .weight(1f)
+                    .selectable(selected = on, role = Role.RadioButton) { onSelect(effect) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                val center = Offset(size.width / 2, size.height / 2)
-                val r = (SwatchSize / 2).toPx()
-                // Rounded square ("squircle-ish"), 18dp corners on the 56dp tile.
-                val corner = 18.dp.toPx()
-                if (ring > 0f) {
-                    // 3dp gap is just empty space; the ring sits outside it, with a soft glow.
-                    val g = 4.5.dp.toPx()
-                    drawRoundRect(
-                        accent.copy(alpha = 0.25f * ring), topLeft = Offset(center.x - r - g - 3.dp.toPx(), center.y - r - g - 3.dp.toPx()),
-                        size = Size((r + g + 3.dp.toPx()) * 2, (r + g + 3.dp.toPx()) * 2), cornerRadius = CornerRadius(corner + g + 3.dp.toPx()),
-                        style = Stroke(4.dp.toPx()),
-                    )
-                    drawRoundRect(
-                        accent.copy(alpha = ring), topLeft = Offset(center.x - r - g, center.y - r - g),
-                        size = Size((r + g) * 2, (r + g) * 2), cornerRadius = CornerRadius(corner + g),
-                        style = Stroke(3.dp.toPx() * (0.6f + 0.4f * ring)),
-                    )
-                }
-                val circle = Path().apply { addRoundRect(RoundRect(Rect(center, r), CornerRadius(corner))) }
-                clipPath(circle) {
-                    translate(left = center.x - r, top = center.y - r) {
-                        drawSwatchPerson(r * 2, turn.value, face)
+                Box(
+                    Modifier
+                        .size(52.dp)
+                        .then(
+                            if (on) Modifier
+                                .border(2.5.dp, ringColor, RoundedCornerShape(16.dp))
+                                .padding(3.dp)
+                            else Modifier,
+                        )
+                        .clip(tileShape)
+                        .background(c.surfaceSunk, tileShape)
+                        .border(if (on) 0.dp else 1.dp, if (on) Color.Transparent else c.line, tileShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val bmp = crops[effect]
+                    when {
+                        effect == Effect.Solid -> SolidTileArt()
+                        effect == Effect.Shapes -> ShapesTileArt()
+                        bmp != null -> Image(
+                            bmp,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        else -> FallbackTileArt(effect)
                     }
-                    drawMarbleSheen(center, r)
                 }
-                drawRoundRect(
-                    if (selected) Color.White.copy(alpha = 0.35f) else outline,
-                    topLeft = Offset(center.x - r, center.y - r), size = Size(r * 2, r * 2),
-                    cornerRadius = CornerRadius(corner), style = Stroke(1.dp.toPx()),
+                Text(
+                    effect.label,
+                    style = Samar.type.caption.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                    color = if (on) c.ink else c.inkMuted,
+                    maxLines = 1,
                 )
             }
         }
-        Text(
-            effect.label,
-            style = Samar.type.label,
-            color = if (selected) c.emphasis else c.mutedText,
-            maxLines = 1,
-        )
-        Spacer(Modifier.height(4.dp))
     }
 }
 
-/** The clay person at [s] px, with the effect's face pasted over the head (it follows the turn). */
-private fun DrawScope.drawSwatchPerson(s: Float, turn: Float, face: ImageBitmap?) {
-    // drawClayPerson scales to the current draw size, so draw into an s x s area.
-    withDrawSize(Size(s, s)) {
-        // The face is blurred, so a glance of the eyes alone wouldn't show: the whole portrait
-        // tilts a few degrees with the turn (a little wobble), around the circle's centre so no
-        // edge is ever exposed.
-        rotate(degrees = turn * 7f, pivot = Offset(s / 2f, s / 2f)) {
-            drawClayPerson(turn)
-            if (face != null) {
-                val u = s / ClayPerson.UNITS
-                val f = ClayPerson.faceBounds()
-                val mask = Path().apply {
-                    addOval(Rect(f.left * u, f.top * u, f.right * u, f.bottom * u).translate(turn * 4f * u, 0f))
-                }
-                clipPath(mask) {
-                    // The pre-rendered face is for a still head; shift it with the head as it turns.
-                    translate(left = turn * 4f * u) { drawImage(face) }
-                }
+@Composable
+private fun SolidTileArt() {
+    Box(Modifier.fillMaxSize().background(HahoBrand.Night), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(24.dp).background(HahoBrand.Lime, androidx.compose.foundation.shape.CircleShape))
+    }
+}
+
+@Composable
+private fun ShapesTileArt() {
+    Box(Modifier.fillMaxSize().background(HahoBrand.Panel), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(24.dp)) {
+            val w = size.width; val h = size.height
+            val path = Path().apply {
+                moveTo(0f, h)
+                lineTo(0f, h * 0.45f)
+                arcTo(androidx.compose.ui.geometry.Rect(0f, 0f, w, h * 0.9f), 180f, 180f, false)
+                lineTo(w, h)
+                close()
             }
+            drawPath(path, HahoBrand.Lime)
         }
     }
 }
 
-private inline fun DrawScope.withDrawSize(area: Size, block: DrawScope.() -> Unit) {
-    val old = drawContext.size
-    drawContext.size = area
-    block()
-    drawContext.size = old
+@Composable
+private fun FallbackTileArt(effect: Effect) {
+    val c = Samar.colors
+    Canvas(Modifier.fillMaxSize().background(c.surfaceQuiet)) {
+        when (effect) {
+            Effect.Gaussian -> {
+                drawCircle(HahoBrand.Wire.copy(alpha = 0.45f), size.minDimension * 0.36f)
+                drawCircle(HahoBrand.Deep.copy(alpha = 0.75f), size.minDimension * 0.2f)
+            }
+            Effect.Glass -> {
+                drawRect(HahoBrand.Deep.copy(alpha = 0.25f), Offset(8f, 8f), Size(size.width - 16f, size.height - 16f))
+            }
+            Effect.Smear -> {
+                drawRect(HahoBrand.Wire, Offset(size.width * 0.15f, size.height * 0.28f), Size(size.width * 0.7f, 6f))
+                drawRect(HahoBrand.Deep, Offset(size.width * 0.2f, size.height * 0.48f), Size(size.width * 0.65f, 6f))
+                drawRect(HahoBrand.Wire, Offset(size.width * 0.1f, size.height * 0.68f), Size(size.width * 0.72f, 6f))
+            }
+            Effect.Pixelate -> {
+                val cell = size.width / 4f
+                for (r in 0..3) for (col in 0..3) {
+                    val colr = if ((r + col) % 2 == 0) HahoBrand.Deep else HahoBrand.Wire
+                    drawRect(colr.copy(alpha = if ((r * 3 + col) % 3 == 0) 0.9f else 0.45f), Offset(col * cell, r * cell), Size(cell, cell))
+                }
+            }
+            else -> Unit
+        }
+    }
 }
 
-/** Glossy top highlight and a soft inner shade at the bottom: reads as a glass marble. */
-private fun DrawScope.drawMarbleSheen(center: Offset, r: Float) {
-    drawCircle(
-        Brush.radialGradient(
-            listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.22f)),
-            center = Offset(center.x, center.y - r * 0.25f), radius = r * 1.25f,
-        ),
-        radius = r, center = center,
+/** Crops a small square around the first face (or center) and applies the 4 real shaders once. */
+private suspend fun buildEffectCrops(base: Bitmap, face: FaceRegion?): Map<Effect, ImageBitmap> {
+    val rect = if (face != null) {
+        val cx = face.bounds.centerX()
+        val cy = face.bounds.centerY()
+        val half = maxOf(face.bounds.width(), face.bounds.height()) * 0.7f
+        val left = (cx - half).toInt().coerceIn(0, (base.width - 40).coerceAtLeast(0))
+        val top = (cy - half).toInt().coerceIn(0, (base.height - 40).coerceAtLeast(0))
+        val size = min((half * 2f).toInt(), min(base.width - left, base.height - top)).coerceAtLeast(40)
+        RectF(left.toFloat(), top.toFloat(), (left + size).toFloat(), (top + size).toFloat())
+    } else {
+        val side = min(base.width, base.height) * 0.4f
+        val cx = base.width / 2f; val cy = base.height / 2f
+        RectF(cx - side / 2f, cy - side / 2f, cx + side / 2f, cy + side / 2f)
+    }
+    val crop = Bitmap.createBitmap(
+        base,
+        rect.left.toInt().coerceAtLeast(0),
+        rect.top.toInt().coerceAtLeast(0),
+        rect.width().toInt().coerceAtLeast(16),
+        rect.height().toInt().coerceAtLeast(16),
     )
-    drawOval(
-        Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0f)),
-            startY = center.y - r * 0.92f, endY = center.y - r * 0.15f,
-        ),
-        topLeft = Offset(center.x - r * 0.62f, center.y - r * 0.92f),
-        size = Size(r * 1.24f, r * 0.78f),
-    )
+    val scaled = Bitmap.createScaledBitmap(crop, 128, 128, true)
+    if (scaled !== crop) crop.recycle()
+    val localFace = FaceRegion(id = 0, bounds = RectF(18f, 14f, 110f, 114f))
+    return listOf(Effect.Gaussian, Effect.Glass, Effect.Smear, Effect.Pixelate).associateWith { fx ->
+        EffectRenderer.render(scaled, listOf(localFace), fx, 0.8f).asImageBitmap()
+    }
 }

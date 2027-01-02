@@ -1,23 +1,15 @@
 package app.samar.ui.editor
 
-import app.samar.ui.components.glassHairline
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
-import app.samar.effects.EffectRenderer
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,10 +26,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,177 +45,480 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import app.samar.editor.EditorViewModel
-import app.samar.effects.Effect
-import app.samar.editor.FaceRegion
-import app.samar.ui.components.EffectRow
-import app.samar.ui.components.GlassIconButton
-import app.samar.ui.components.GlassTone
-import app.samar.ui.components.liquidGlass
-import app.samar.ui.components.FaceToggle
-import app.samar.ui.components.IntensitySlider
-import app.samar.ui.components.PillButton
-import app.samar.ui.components.SegmentedControl
-import app.samar.data.SelectionMode
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import app.samar.ui.icons.SamarIcons
-import app.samar.ui.theme.Overlay
-import app.samar.ui.theme.samarBackdrop
-import app.samar.ui.components.glassCard
-import app.samar.ui.components.glassSheet
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import app.samar.data.SelectionMode
+import app.samar.editor.EditorViewModel
+import app.samar.editor.FaceRegion
+import app.samar.effects.Effect
+import app.samar.effects.EffectRenderer
+import app.samar.effects.PaperShape
+import app.samar.ui.components.EffectRow
+import app.samar.ui.components.FaceBadgeToggle
+import app.samar.ui.components.FaceBrackets
+import app.samar.ui.components.HahoButton
+import app.samar.ui.components.HahoCheckBanner
+import app.samar.ui.components.HahoIconButton
+import app.samar.ui.components.HahoPillButton
+import app.samar.ui.components.HahoSegment
+import app.samar.ui.components.IntensitySlider
+import app.samar.ui.icons.SamarIcons
+import app.samar.ui.theme.HahoBrand
 import app.samar.ui.theme.Samar
 import app.samar.ui.theme.SamarShapes
+import kotlin.math.roundToInt
 
-private val SheetOverlap = 28.dp
+private enum class EditorTab { Style, Detect }
 
+/**
+ * Canvas-first Haho Editor: generous rounded photo stage (~50% height), optional Batch filmstrip,
+ * long-press-to-blur on empty photo space, Swiss corner-bracket marks, and ONE flat unified
+ * surface bottom sheet (Style | Detect) with real cropped-photo effect previews.
+ */
 @Composable
 fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
     val c = Samar.colors
-    val density = LocalDensity.current
-    var sheetHeight by remember { mutableStateOf(0.dp) }
+    var activeTab by remember { mutableStateOf(EditorTab.Style) }
 
-    Box(Modifier.fillMaxSize().samarBackdrop()) {
-        Column(Modifier.fillMaxSize()) {
-            EditorTopBar(fileName = vm.fileName, canUndo = vm.canUndo, onBack = onBack, onUndo = vm::undo)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(c.ground)
+            .windowInsetsPadding(WindowInsets.statusBars),
+    ) {
+        // Top bar: Back, 2-line count/file, Undo, Original pill (no eye icon)
+        Row(
+            Modifier.fillMaxWidth().height(52.dp).padding(start = 8.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            HahoIconButton(SamarIcons.Back, "Back", onClick = onBack)
+            Column(Modifier.weight(1f)) {
+                val title = when {
+                    vm.isBatch -> "Batch · ${vm.batchUris.size} photos"
+                    vm.loading -> "Finding faces…"
+                    vm.faces.isEmpty() -> "No faces found"
+                    else -> "${vm.blurredCount} hidden"
+                }
+                Text(
+                    title,
+                    style = Samar.type.screenTitle,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+                val meta = if (vm.isBatch) {
+                    "${vm.blurredCount} blurred on #${vm.activeBatchIndex + 1}"
+                } else {
+                    val zoomStr = String.format("%.1f×", vm.viewZoom)
+                    listOfNotNull(vm.fileName, zoomStr).joinToString(" · ")
+                }
+                Text(meta, style = Samar.type.mono, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            HahoPillButton(text = "Undo", onClick = vm::undo, plain = true, enabled = vm.canUndo)
+            HahoPillButton(
+                text = "Original",
+                selected = vm.showOriginal,
+                onClick = vm::toggleOriginal,
+            )
+        }
 
-            // Photo area runs under the sheet's rounded top corners.
+        // Batch filmstrip when 2+ photos are loaded
+        if (vm.isBatch) {
+            BatchFilmstrip(vm)
+        }
+
+        // Canvas-first photo stage
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val base = vm.base
+            when {
+                vm.failed -> Text(
+                    if (vm.fromRecent) "The original photo isn't available anymore. It may have been deleted or moved."
+                    else "Couldn't open this photo.",
+                    style = Samar.type.body,
+                    color = c.inkMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+                base == null -> CircularProgressIndicator(color = c.ink)
+                else -> PhotoWithFaces(
+                    image = if (vm.showOriginal) base else (vm.rendered ?: base),
+                    faces = vm.faces,
+                    showOverlays = !vm.showOriginal && !vm.hideOverlays,
+                    onToggle = vm::toggleFace,
+                    onAdjust = vm::startEdit,
+                    onLongPressAdd = vm::addManualFaceAt,
+                    zoom = vm.viewZoom,
+                    center = vm.viewCenter,
+                    onViewportChange = vm::setViewport,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(SamarShapes.card)
+                        .background(HahoBrand.Night, SamarShapes.card)
+                        .border(1.dp, c.line, SamarShapes.card),
+                )
+            }
+        }
+
+        // Unified flat surface bottom sheet (zero nested bordered cards)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(SamarShapes.sheet)
+                .background(c.surface, SamarShapes.sheet)
+                .border(1.dp, c.line, SamarShapes.sheet)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Sheet header: Style | Detect segment + + Add / Marks
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HahoSegment(
+                    options = EditorTab.entries,
+                    selected = activeTab,
+                    label = { if (it == EditorTab.Style) "Style" else "Detect (${vm.faces.size})" },
+                    onSelect = { activeTab = it },
+                    fillWidth = false,
+                    modifier = Modifier.weight(1f),
+                )
+                HahoPillButton(text = "+ Add", onClick = vm::startDraft)
+                HahoPillButton(
+                    text = "Marks",
+                    selected = !vm.hideOverlays,
+                    onClick = vm::togglePreview,
+                )
+            }
+
+            when (activeTab) {
+                EditorTab.Style -> StylePanel(vm)
+                EditorTab.Detect -> DetectPanel(vm)
+            }
+
+            HahoButton(
+                text = if (vm.isBatch) "Export ${vm.batchUris.size} photos" else "Export",
+                onClick = vm::openExport,
+                trailingIcon = SamarIcons.ArrowRight,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BatchFilmstrip(vm: EditorViewModel) {
+    val c = Samar.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        vm.batchUris.forEachIndexed { idx, uri ->
+            val current = idx == vm.activeBatchIndex
+            val thumb = vm.batchThumbs[uri]
+            val blurred = vm.batchBlurredCounts[uri]
             Box(
                 Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(bottom = (sheetHeight - SheetOverlap).coerceAtLeast(0.dp)),
+                    .size(width = 56.dp, height = 46.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(c.surfaceSunk, RoundedCornerShape(12.dp))
+                    .border(
+                        width = if (current) 2.5.dp else 1.dp,
+                        color = if (current) (if (c.isDark) HahoBrand.Lime else c.ink) else c.line,
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                    .clickable(role = Role.Button) { vm.selectBatchIndex(idx) },
             ) {
-                val base = vm.base
-                when {
-                    vm.failed -> Text(
-                        if (vm.fromRecent) "The original photo isn't available any more. " +
-                            "It may have been deleted or moved."
-                        else "Couldn't open this photo.",
-                        style = Samar.type.body, color = c.mutedText,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
+                if (thumb != null) {
+                    Image(
+                        thumb.asImageBitmap(),
+                        contentDescription = "Photo ${idx + 1}",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
                     )
-                    base == null -> CircularProgressIndicator(
-                        color = c.accent, modifier = Modifier.align(Alignment.Center),
-                    )
-                    else -> {
-                        PhotoWithFaces(
-                            image = if (vm.showOriginal) base else (vm.rendered ?: base),
-                            faces = vm.faces,
-                            showOverlays = !vm.showOriginal && !vm.hideOverlays,
-                            onToggle = vm::toggleFace,
-                            onAdjust = vm::startEdit,
-                            zoom = vm.viewZoom,
-                            center = vm.viewCenter,
-                            onViewportChange = vm::setViewport,
-                            modifier = Modifier.fillMaxSize(),
+                }
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .size(9.dp)
+                        .background(
+                            if (blurred == null || blurred > 0) HahoBrand.Lime else c.butter,
+                            CircleShape,
                         )
-                        Row(
-                            Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = 16.dp, bottom = SheetOverlap + 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            PhotoToggleButton(
-                                on = vm.hideOverlays,
-                                onToggle = vm::togglePreview,
-                                label = "Preview without face boxes",
-                                icon = if (vm.hideOverlays) SamarIcons.FrameOff else SamarIcons.Frame,
-                            )
-                            PhotoToggleButton(
-                                on = vm.showOriginal,
-                                onToggle = vm::toggleOriginal,
-                                label = "Show original photo",
-                                icon = if (vm.showOriginal) SamarIcons.EyeOff else SamarIcons.Eye,
-                            )
+                        .border(1.dp, HahoBrand.Night, CircleShape),
+                )
+            }
+        }
+        Box(
+            Modifier
+                .height(46.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(c.surface, RoundedCornerShape(12.dp))
+                .border(1.dp, c.lineControl, RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClick = vm::applyStyleToAllBatch)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Apply to all", style = Samar.type.caption, color = c.ink, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun StylePanel(vm: EditorViewModel) {
+    val c = Samar.colors
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        EffectRow(
+            selected = vm.effect,
+            onSelect = vm::selectEffect,
+            previewSource = vm.base,
+            sampleFace = vm.faces.firstOrNull(),
+        )
+        when (vm.effect) {
+            Effect.Solid -> SolidPaletteRow(vm.solidColor, vm::selectSolidColor)
+            Effect.Shapes -> PaperShapeRow(vm.paperShape, vm::selectPaperShape)
+            else -> IntensitySlider(
+                value = vm.intensity,
+                onChange = vm::changeIntensity,
+                onChangeFinished = vm::finishIntensityChange,
+            )
+        }
+        if (vm.effect == Effect.Smear) {
+            HahoCheckBanner(
+                text = "Smear is stylistic. Solid or Pixel hide identity more reliably.",
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SolidPaletteRow(selected: Int, onSelect: (Int) -> Unit) {
+    val c = Samar.colors
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Fill colour", style = Samar.type.uiStrong, color = c.ink, modifier = Modifier.weight(1f))
+            Box(Modifier.background(c.surfaceQuiet, SamarShapes.pill).padding(horizontal = 9.dp, vertical = 3.dp)) {
+                Text("Always full", style = Samar.type.mono, color = c.ink)
+            }
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            EffectRenderer.SOLID_COLORS.forEach { (name, argb) ->
+                val on = argb == selected
+                val ring = if (c.isDark) HahoBrand.Lime else c.ink
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .then(
+                            if (on) Modifier
+                                .border(2.5.dp, ring, RoundedCornerShape(14.dp))
+                                .padding(3.dp)
+                            else Modifier,
+                        )
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color(argb), RoundedCornerShape(11.dp))
+                        .border(1.dp, c.lineControl, RoundedCornerShape(11.dp))
+                        .selectable(on, role = Role.RadioButton) { onSelect(argb) }
+                        .semantics { contentDescription = name },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaperShapeRow(selected: PaperShape, onSelect: (PaperShape) -> Unit) {
+    val c = Samar.colors
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Cut-paper shape", style = Samar.type.uiStrong, color = c.ink, modifier = Modifier.weight(1f))
+            Box(Modifier.background(c.surfaceQuiet, SamarShapes.pill).padding(horizontal = 9.dp, vertical = 3.dp)) {
+                Text("Solid fill", style = Samar.type.mono, color = c.ink)
+            }
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PaperShape.entries.forEach { shape ->
+                val on = shape == selected
+                val bg = when {
+                    on && c.isDark -> c.surfaceRaised
+                    on -> HahoBrand.Night
+                    else -> c.surfaceRaised
+                }
+                val fg = if (on) HahoBrand.Lime else c.ink
+                val border = when {
+                    on && c.isDark -> HahoBrand.Lime
+                    on -> HahoBrand.Night
+                    else -> c.line
+                }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(bg, RoundedCornerShape(12.dp))
+                        .border(1.5.dp, border, RoundedCornerShape(12.dp))
+                        .selectable(on, role = Role.RadioButton) { onSelect(shape) }
+                        .semantics { contentDescription = shape.label },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(Modifier.size(20.dp)) {
+                        val w = size.width; val h = size.height
+                        when (shape) {
+                            PaperShape.Circle -> drawCircle(fg, minOf(w, h) * 0.45f)
+                            PaperShape.Block -> drawRoundRect(fg, Offset.Zero, size, CornerRadius(4f, 4f))
+                            PaperShape.Arch -> {
+                                val p = Path().apply {
+                                    moveTo(0f, h); lineTo(0f, h * 0.45f)
+                                    arcTo(Rect(0f, 0f, w, h * 0.9f), 180f, 180f, false)
+                                    lineTo(w, h); close()
+                                }
+                                drawPath(p, fg)
+                            }
+                            PaperShape.Quarter -> {
+                                val p = Path().apply {
+                                    moveTo(0f, 0f)
+                                    arcTo(Rect(-w, 0f, w, h * 2f), -90f, 90f, false)
+                                    lineTo(0f, h); close()
+                                }
+                                drawPath(p, fg)
+                            }
+                            PaperShape.Half -> {
+                                val p = Path().apply {
+                                    moveTo(0f, h * 0.85f)
+                                    arcTo(Rect(0f, h * 0.1f, w, h * 1.6f), 180f, 180f, false)
+                                    close()
+                                }
+                                drawPath(p, fg)
+                            }
+                            PaperShape.Triangle -> {
+                                val p = Path().apply { moveTo(0f, 0f); lineTo(w, h); lineTo(0f, h); close() }
+                                drawPath(p, fg)
+                            }
                         }
                     }
                 }
             }
         }
-
-        EditorSheet(
-            vm = vm,
-            onAddMissedFace = vm::startDraft,
-            onExport = vm::openExport,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .onSizeChanged { sheetHeight = with(density) { it.height.toDp() } },
-        )
     }
 }
 
 @Composable
-private fun EditorTopBar(fileName: String?, canUndo: Boolean, onBack: () -> Unit, onUndo: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .height(56.dp)
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlassIconButton(SamarIcons.Back, "Back", onClick = onBack)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            // Title in a glass pill, with the file name above it.
-            Column(
-                Modifier
-                    .glassCard(SamarShapes.pill)
-                    .padding(horizontal = 18.dp, vertical = if (fileName != null) 5.dp else 9.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (fileName != null) {
-                    Text(
-                        fileName, style = Samar.type.label.copy(fontSize = 11.sp, lineHeight = 13.sp),
-                        color = Samar.colors.mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 180.dp),
-                    )
+private fun DetectPanel(vm: EditorViewModel) {
+    val c = Samar.colors
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            HahoSegment(
+                options = SelectionMode.entries,
+                selected = vm.selectionMode,
+                label = { it.name },
+                onSelect = vm::changeSelectionMode,
+                fillWidth = false,
+                modifier = Modifier.weight(1f),
+            )
+            val allHidden = vm.faces.isNotEmpty() && vm.faces.all { it.blurred }
+            HahoPillButton(
+                text = if (allHidden) "Show all" else "Hide all",
+                onClick = { vm.setAllFacesBlurred(!allHidden) },
+                enabled = vm.faces.isNotEmpty(),
+            )
+        }
+        if (vm.faces.isEmpty()) {
+            Text(
+                "No faces found. Long-press the photo or tap + Add to blur any area.",
+                style = Samar.type.caption,
+                color = c.inkMuted,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+        } else {
+            Column(Modifier.fillMaxWidth().heightIn(max = 152.dp).verticalScroll(rememberScrollState())) {
+                vm.faces.forEachIndexed { idx, face ->
+                    if (idx > 0) HorizontalDivider(color = c.line)
+                    val crop = remember(vm.base, face.bounds) {
+                        vm.base?.let { b ->
+                            runCatching {
+                                val l = face.bounds.left.toInt().coerceIn(0, b.width - 2)
+                                val t = face.bounds.top.toInt().coerceIn(0, b.height - 2)
+                                val w = face.bounds.width().toInt().coerceIn(2, b.width - l)
+                                val h = face.bounds.height().toInt().coerceIn(2, b.height - t)
+                                Bitmap.createBitmap(b, l, t, w, h).asImageBitmap()
+                            }.getOrNull()
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(c.surfaceSunk, RoundedCornerShape(10.dp))
+                                .border(1.dp, c.lineControl, RoundedCornerShape(10.dp)),
+                        ) {
+                            if (crop != null) {
+                                Image(crop, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(if (face.manual) "Area ${idx + 1}" else "Face ${idx + 1}", style = Samar.type.uiStrong, color = c.ink)
+                            Text(if (face.blurred) "Hidden" else "Visible", style = Samar.type.caption, color = c.inkMuted)
+                        }
+                        HahoPillButton(
+                            text = if (face.blurred) "Hidden" else "Show",
+                            selected = face.blurred,
+                            onClick = { vm.toggleFace(face.id) },
+                        )
+                        HahoPillButton(text = "Adjust", plain = true, onClick = { vm.startEdit(face.id) })
+                    }
                 }
-                Text(
-                    "Edit photo",
-                    style = Samar.type.bodyStrong,
-                    color = Samar.colors.text,
-                    modifier = Modifier.semantics { heading() },
-                )
             }
         }
-        GlassIconButton(SamarIcons.Undo, "Undo", enabled = canUndo, onClick = onUndo)
     }
 }
 
-/**
- * The photo, fitted to the area, with a box and a FaceToggle on every face.
- * Pinch or double-tap to zoom (up to 3x); drag to pan when zoomed.
- * Boxes follow the zoom; toggles stay full size so they remain 48dp targets.
- * Zoom lives in the ViewModel: it resets for a new photo, not when edits change.
- */
 @Composable
 private fun PhotoWithFaces(
     image: Bitmap,
@@ -225,6 +526,7 @@ private fun PhotoWithFaces(
     showOverlays: Boolean,
     onToggle: (Int) -> Unit,
     onAdjust: (Int) -> Unit,
+    onLongPressAdd: (Offset) -> Unit,
     zoom: Float,
     center: Offset?,
     onViewportChange: (Float, Offset) -> Unit,
@@ -239,6 +541,7 @@ private fun PhotoWithFaces(
         )
         val latest by rememberUpdatedState(t)
         val onChange by rememberUpdatedState(onViewportChange)
+        val onAdd by rememberUpdatedState(onLongPressAdd)
 
         Box(
             Modifier
@@ -250,23 +553,26 @@ private fun PhotoWithFaces(
                     }
                 }
                 .pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = { p ->
-                        val target = if (latest.zoom > 1.01f) 1f else DOUBLE_TAP_ZOOM
-                        val (z, c) = latest.zoomedAround(p, target)
-                        onChange(z, c)
-                    })
+                    detectTapGestures(
+                        onDoubleTap = { p ->
+                            val target = if (latest.zoom > 1.01f) 1f else DOUBLE_TAP_ZOOM
+                            val (z, c) = latest.zoomedAround(p, target)
+                            onChange(z, c)
+                        },
+                        onLongPress = { p ->
+                            onAdd(latest.toImage(p))
+                        },
+                    )
                 },
         ) {
             TransformedPhoto(image.asImageBitmap(), t, "Photo being edited")
             if (showOverlays) {
-                FaceBoxes(faces, t::toView, t.k, Modifier.fillMaxSize())
-                val toggleHalf = with(density) { 24.dp.toPx() }
-                val toggleLift = with(density) { 52.dp.toPx() }
+                FaceBrackets(faces, t::toView, t.k, Modifier.fillMaxSize())
+                val badgeHalf = with(density) { 24.dp.toPx() }
                 faces.forEachIndexed { index, face ->
                     val tl = t.toView(face.bounds.left, face.bounds.top)
                     val fw = face.bounds.width() * t.k
                     val fh = face.bounds.height() * t.k
-                    // Tapping the box opens it for resizing (TalkBack: the toggle's "Adjust blur area" action).
                     Box(
                         Modifier
                             .offset { IntOffset(tl.x.roundToInt(), tl.y.roundToInt()) }
@@ -277,16 +583,16 @@ private fun PhotoWithFaces(
                                 indication = null,
                             ) { onAdjust(face.id) },
                     )
-                    // Above the box; pinned to the top edge while the face is still on screen.
-                    var toggleY = tl.y - toggleLift
-                    if (tl.y + fh > 0f) toggleY = toggleY.coerceAtLeast(0f)
-                    FaceToggle(
+                    FaceBadgeToggle(
                         faceNumber = index + 1,
                         blurred = face.blurred,
                         onToggle = { onToggle(face.id) },
                         modifier = Modifier
                             .offset {
-                                IntOffset((tl.x + fw / 2f - toggleHalf).roundToInt(), toggleY.roundToInt())
+                                IntOffset(
+                                    (tl.x + fw - badgeHalf).roundToInt(),
+                                    (tl.y - badgeHalf).roundToInt(),
+                                )
                             }
                             .semantics {
                                 customActions = listOf(
@@ -294,225 +600,6 @@ private fun PhotoWithFaces(
                                 )
                             },
                     )
-                }
-            }
-        }
-    }
-}
-
-/** Solid outline = blurred, dashed = not blurred (state is never colour alone). */
-@Composable
-private fun FaceBoxes(
-    faces: List<FaceRegion>,
-    toView: (Float, Float) -> Offset,
-    scale: Float,
-    modifier: Modifier,
-) {
-    Canvas(modifier) {
-        val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
-        faces.forEach { f ->
-            val topLeft = toView(f.bounds.left, f.bounds.top)
-            val box = Size(f.bounds.width() * scale, f.bounds.height() * scale)
-            val effect = if (f.blurred) null else dash
-            // 14dp on big faces, but never more than a quarter of the box (small faces stay boxes).
-            val corner = CornerRadius(minOf(14.dp.toPx(), minOf(box.width, box.height) / 4f))
-            // Neon line with a dark halo, so it reads on light and dark photos alike (3:1 contrast).
-            drawRoundRect(
-                Color.Black.copy(alpha = 0.55f), topLeft, box, corner,
-                style = Stroke(4.5.dp.toPx(), pathEffect = effect),
-            )
-            drawRoundRect(Overlay.Highlight, topLeft, box, corner, style = Stroke(2.dp.toPx(), pathEffect = effect))
-        }
-    }
-}
-
-/** Round smoky-glass switch on the photo (Preview, Show original). */
-@Composable
-private fun PhotoToggleButton(
-    on: Boolean,
-    onToggle: () -> Unit,
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    modifier: Modifier = Modifier,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .size(48.dp)
-            // Smoky glass; the light ring keeps it visible on dark backgrounds and dark photos.
-            .liquidGlass(SamarShapes.pill, GlassTone.Dark, interaction, elevation = 4.dp)
-            .border(1.dp, Color.White.copy(alpha = 0.4f), SamarShapes.pill)
-            .toggleable(
-                value = on, interactionSource = interaction, indication = null,
-                role = Role.Switch, onValueChange = { onToggle() },
-            )
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
-    }
-}
-
-@Composable
-private fun EditorSheet(
-    vm: EditorViewModel,
-    onAddMissedFace: () -> Unit,
-    onExport: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val c = Samar.colors
-    val total = vm.faces.size
-    val blurred = vm.blurredCount
-    // Strong line: how many faces. Quiet line under it: what is hidden.
-    val faces = if (total == 1) "1 face" else "$total faces"
-    val visible = total - blurred
-    val (shown, detail, spoken) = when {
-        vm.loading -> Triple("Finding faces…", "", "Finding faces")
-        vm.failed -> Triple("", "", "")
-        total == 0 -> Triple("No faces found", "Use Add missed face to blur one.", "No faces found. Use Add missed face to blur one.")
-        visible == 0 -> Triple(faces, "All blurred", "$faces found, $blurred blurred")
-        blurred == 0 && vm.selectionMode == SelectionMode.Manual ->
-            Triple(faces, "Tap ＋ on a face to blur it", "$faces found, none blurred. Tap a face's toggle to blur it.")
-        blurred == 0 -> Triple(faces, "None blurred", "$faces found, $blurred blurred")
-        else -> Triple(faces, "$blurred blurred · $visible visible", "$faces found, $blurred blurred")
-    }
-
-    Column(
-        modifier
-            .fillMaxWidth()
-            .glassSheet()
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(top = 20.dp, bottom = 24.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clearAndSetSemantics {
-                        liveRegion = LiveRegionMode.Polite
-                        contentDescription = spoken
-                    },
-            ) {
-                Text(shown, style = Samar.type.sectionHeading, color = c.text)
-                if (detail.isNotEmpty()) {
-                    Text(detail, style = Samar.type.label, color = c.mutedText)
-                }
-            }
-            // Secondary action: a small glass chip, quieter than the count, 48dp touch target.
-            val chipInteraction = remember { MutableInteractionSource() }
-            Box(
-                Modifier
-                    .heightIn(min = 48.dp)
-                    .clickable(chipInteraction, null, role = Role.Button, onClick = onAddMissedFace),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(
-                    Modifier
-                        .height(36.dp)
-                        .liquidGlass(SamarShapes.pill, GlassTone.Clear, chipInteraction, elevation = 2.dp, outline = true)
-                        .padding(start = 10.dp, end = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(SamarIcons.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(18.dp))
-                    Text("Add missed face", style = Samar.type.label, color = c.accent)
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        SelectionModeRow(vm.selectionMode, vm::changeSelectionMode, Modifier.padding(horizontal = 24.dp))
-        Spacer(Modifier.height(12.dp))
-        EffectRow(selected = vm.effect, onSelect = vm::selectEffect, modifier = Modifier.fillMaxWidth())
-        if (vm.effect == Effect.Smear) {
-            Text(
-                "Smear is a stylistic effect. Solid or Pixelate hide identity more reliably.",
-                style = Samar.type.bodySmall,
-                color = c.mutedText,
-                modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 4.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-        Spacer(Modifier.height(16.dp))
-        if (vm.effect == Effect.Solid) {
-            SolidColorRow(vm.solidColor, vm::selectSolidColor, Modifier.padding(horizontal = 24.dp))
-        } else {
-            IntensitySlider(
-                value = vm.intensity,
-                onChange = vm::changeIntensity,
-                onChangeFinished = vm::finishIntensityChange,
-                enabled = vm.effect.usesIntensity,
-                disabledNote = "Always full",
-                modifier = Modifier.padding(horizontal = 24.dp),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        PillButton(text = "Export", onClick = onExport, modifier = Modifier.padding(horizontal = 24.dp))
-    }
-}
-
-/** "Faces" Auto / Manual: Auto blurs every face found, Manual lets the user pick. */
-@Composable
-private fun SelectionModeRow(mode: SelectionMode, onChange: (SelectionMode) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "Select faces",
-            style = Samar.type.label,
-            color = Samar.colors.mutedText,
-            modifier = Modifier.weight(1f),
-        )
-        SegmentedControl(
-            options = SelectionMode.entries,
-            selected = mode,
-            label = { it.name },
-            onSelect = onChange,
-            height = 48.dp,
-            modifier = Modifier.width(190.dp),
-        )
-    }
-}
-
-/** Solid replaces the intensity slider with a choice of fill colours (always fully opaque). */
-@Composable
-private fun SolidColorRow(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val c = Samar.colors
-    Column(modifier) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Colour", style = Samar.type.buttonSmall, color = c.text, modifier = Modifier.weight(1f))
-            Text("Always full", style = Samar.type.label, color = c.mutedText)
-        }
-        Row(
-            Modifier.fillMaxWidth().selectableGroup(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            EffectRenderer.SOLID_COLORS.forEach { (name, argb) ->
-                val on = argb == selected
-                Box(
-                    Modifier
-                        .size(48.dp)
-                        .selectable(on, role = Role.RadioButton) { onSelect(argb) }
-                        .semantics { contentDescription = name },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // Ring in the emphasis colour marks the choice; a check too, so it's not colour alone.
-                    Box(
-                        Modifier
-                            .size(if (on) 38.dp else 32.dp)
-                            .border(if (on) 2.5.dp else 0.dp, if (on) c.emphasis else Color.Transparent, SamarShapes.pill)
-                            .padding(if (on) 4.dp else 0.dp)
-                            .background(Color(argb), SamarShapes.pill)
-                            .border(1.dp, glassHairline(), SamarShapes.pill),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (on) {
-                            val light = Color(argb).luminance() > 0.5f
-                            Icon(SamarIcons.Check, null, tint = if (light) Color(0xFF15141C) else Color.White, modifier = Modifier.size(16.dp))
-                        }
-                    }
                 }
             }
         }

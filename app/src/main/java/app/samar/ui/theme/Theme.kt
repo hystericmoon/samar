@@ -11,17 +11,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.unit.dp
 
-/** Shapes from DESIGN_BRIEF.md ("Shape"). */
+/** Haho corner radii: concentric round corners derived from 48dp blocks. */
 object SamarShapes {
+    val small = RoundedCornerShape(10.dp)
+    val inner = RoundedCornerShape(16.dp)
+    val card = RoundedCornerShape(24.dp)
+    val panel = RoundedCornerShape(32.dp)
+    val sheet = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     val pill = CircleShape
-    val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    val thumbnail = RoundedCornerShape(6.dp)
 }
 
-/**
- * App theme. [darkTheme] defaults to the system setting; the Home ThemeSwitch
- * (step 2) will pass an override here.
- */
 @Composable
 fun SamarTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -29,24 +28,25 @@ fun SamarTheme(
 ) {
     val colors = if (darkTheme) DarkColors else LightColors
 
-    // Map our tokens onto Material so stock controls (Slider, Switch) match.
     val scheme = if (darkTheme) {
         darkColorScheme(
-            primary = colors.accent, onPrimary = colors.textOnAccent,
-            primaryContainer = colors.accentTint, onPrimaryContainer = colors.text,
-            background = colors.background, onBackground = colors.text,
-            surface = colors.surface, onSurface = colors.text,
-            surfaceVariant = colors.divider, onSurfaceVariant = colors.mutedText,
-            outline = colors.outline, outlineVariant = colors.divider,
+            primary = colors.action, onPrimary = colors.onAction,
+            primaryContainer = colors.surfaceRaised, onPrimaryContainer = colors.ink,
+            background = colors.ground, onBackground = colors.ink,
+            surface = colors.surface, onSurface = colors.ink,
+            surfaceVariant = colors.surfaceSunk, onSurfaceVariant = colors.inkMuted,
+            outline = colors.lineControl, outlineVariant = colors.line,
+            error = colors.coral, onError = colors.onCoral,
         )
     } else {
         lightColorScheme(
-            primary = colors.accent, onPrimary = colors.textOnAccent,
-            primaryContainer = colors.accentTint, onPrimaryContainer = colors.text,
-            background = colors.background, onBackground = colors.text,
-            surface = colors.surface, onSurface = colors.text,
-            surfaceVariant = colors.divider, onSurfaceVariant = colors.mutedText,
-            outline = colors.outline, outlineVariant = colors.divider,
+            primary = colors.action, onPrimary = colors.onAction,
+            primaryContainer = colors.surfaceQuiet, onPrimaryContainer = colors.ink,
+            background = colors.ground, onBackground = colors.ink,
+            surface = colors.surface, onSurface = colors.ink,
+            surfaceVariant = colors.surfaceSunk, onSurfaceVariant = colors.inkMuted,
+            outline = colors.lineControl, outlineVariant = colors.line,
+            error = colors.coral, onError = colors.onCoral,
         )
     }
 
@@ -58,7 +58,7 @@ fun SamarTheme(
     }
 }
 
-/** Shorthand: `Samar.colors.accent`, `Samar.type.hero`. */
+/** Shorthand: `Samar.colors.ink`, `Samar.type.hero`. */
 object Samar {
     val colors: SamarColors
         @Composable @ReadOnlyComposable get() = LocalSamarColors.current

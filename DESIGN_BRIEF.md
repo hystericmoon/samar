@@ -188,12 +188,12 @@ On a 96 x 96 grid:
 
 - Bar ends and cut ends are fully round.
 - The bottom half is the top half rotated 180 degrees.
-- Use Full above 24dp, and Small at 24dp and under (Home logo chip, favicon).
+- Use Full above 24dp, and Small at 24dp and under (Home badge, favicon).
 
-- App icon: Neon #E3EF4F mark on Navy #1F06AC.
+- App icon: Lime #D1FF3C mark on Night #170C3B.
 - Themed (monochrome) icon: the mark in a single color.
-- Dark variant: same as light (Neon on Navy).
-- In the Home top bar, the mark is Neon on a Navy disc, next to the wordmark.
+- Dark variant: same as light (Lime on Night).
+- In the Home top bar, the mark sits in a 30dp rounded-square badge next to the wordmark: Lime on Night in light, Night on Off-white in dark.
 
 ## Accessibility
 

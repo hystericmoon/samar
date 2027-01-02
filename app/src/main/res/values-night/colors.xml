@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark icon variant: same as light, Neon mark on Navy -->
-    <color name="icon_background">#1F06AC</color>
-    <color name="icon_mark">#E3EF4F</color>
-    <color name="window_background">#090B2A</color>
+    <!-- Dark icon variant: Lime mark on Night -->
+    <color name="icon_background">#170C3B</color>
+    <color name="icon_mark">#D1FF3C</color>
+    <color name="window_background">#170C3B</color>
 </resources>
