@@ -29,5 +29,5 @@ jobs:
         with:
           packages: "platform-tools platforms;android-37.0 build-tools;37.0.0"
 
-      - name: Build
-        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Build and test
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug

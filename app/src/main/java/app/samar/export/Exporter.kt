@@ -18,9 +18,6 @@ import app.samar.effects.EffectRenderer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /** Options from the Export screen. */
 data class ExportOptions(
@@ -73,7 +70,7 @@ object Exporter {
         }
         EffectRenderer.renderInPlace(photo, scaled, effect, intensity, solidColor)
 
-        val file = File(exportDir(context), "samar_${timestamp()}.jpg")
+        val file = File(exportDir(context), exportFileName())
         withContext(Dispatchers.IO) {
             file.outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
             // Bitmap.compress writes no EXIF at all, so the file is already clean.
@@ -122,8 +119,6 @@ object Exporter {
             mkdirs()
             listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 60 * 60 * 1000) it.delete() }
         }
-
-    private fun timestamp() = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
 
     /**
      * Only when "Remove location and camera info" is off: copy date, camera and

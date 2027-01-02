@@ -22,8 +22,13 @@ import app.samar.data.SelectionMode
 import app.samar.data.SelectionPreference
 import app.samar.effects.Effect
 import app.samar.effects.EffectRenderer
+import app.samar.export.BatchAction
 import app.samar.export.ExportOptions
 import app.samar.export.Exporter
+import app.samar.export.VisibleCount
+import app.samar.export.batchFaces
+import app.samar.export.batchFailureText
+import app.samar.export.countVisible
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,6 +54,22 @@ data class BatchItemEdits(
     val solidColor: Int,
     val previewWidth: Int,
 )
+
+/** Faces searched for in a batch photo that was never opened. Not yet decided: hidden or visible. */
+private data class FoundFaces(val faces: List<FaceRegion>, val previewWidth: Int)
+
+/** Everything needed to render one batch photo, fixed before the first one is written. */
+private data class RenderItem(
+    val uri: Uri,
+    val faces: List<FaceRegion>,
+    val previewWidth: Int,
+    val effect: Effect,
+    val intensity: Float,
+    val solidColor: Int,
+)
+
+/** "Some faces are still visible": asked before a batch is saved or shared. */
+data class BatchQuestion(val action: BatchAction, val count: VisibleCount)
 
 private const val MIN_DRAFT = 16f
 
@@ -96,8 +117,22 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     var activeBatchIndex by mutableIntStateOf(0); private set
     val batchThumbs = mutableStateMapOf<Uri, Bitmap>()
     val batchBlurredCounts = mutableStateMapOf<Uri, Int>()
-    private val batchEdits = mutableMapOf<Uri, BatchItemEdits>()
-    var batchSaveProgress by mutableStateOf<Pair<Int, Int>?>(null); private set
+    private val batchEdits = mutableStateMapOf<Uri, BatchItemEdits>()
+    /** Kept apart from [batchEdits]: an unopened photo still follows the current effect and colour. */
+    private val batchFound = mutableStateMapOf<Uri, FoundFaces>()
+    /** Unopened photos for which "Hide all faces" was chosen. */
+    private val batchHideAll = mutableSetOf<Uri>()
+    /** How far the check, the saving or the preparing to share is. */
+    var batchProgress by mutableStateOf<Pair<Int, Int>?>(null); private set
+    /** The button that was pressed. */
+    var batchAction by mutableStateOf<BatchAction?>(null); private set
+    var batchQuestion by mutableStateOf<BatchQuestion?>(null); private set
+    var batchFailure by mutableStateOf<String?>(null); private set
+    /** Rendered copies waiting for the screen to open the share sheet. */
+    var batchShare by mutableStateOf<List<Uri>?>(null); private set
+    private var batchCheckJob: Job? = null
+    private var batchRunJob: Job? = null
+    private var batchGeneration = 0
     val isBatch get() = batchUris.size > 1
 
     fun openBatch(uris: List<Uri>) {
@@ -108,6 +143,8 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         batchThumbs.clear()
         batchBlurredCounts.clear()
         batchEdits.clear()
+        batchFound.clear()
+        batchHideAll.clear()
         applyPresetValues(activePreset)
         loadSingle(batchUris.first(), restore = null, keepBatch = true)
         viewModelScope.launch {
@@ -261,12 +298,23 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     var exportStatus: ExportStatus by mutableStateOf(ExportStatus.Idle); private set
     var exportedSinceEdit by mutableStateOf(false); private set
 
-    fun openExport() { exportOpen = true; exportStatus = ExportStatus.Idle; batchSaveProgress = null }
-    fun closeExport() { exportOpen = false }
+    fun openExport() {
+        exportOpen = true
+        // A batch save goes on when Export is closed: show it again instead of allowing a second one.
+        val saving = batchRunJob?.isActive == true && batchAction == BatchAction.Save
+        exportStatus = if (saving) ExportStatus.Saving else ExportStatus.Idle
+        if (!saving) batchProgress = null
+        batchFailure = null
+    }
+
+    fun closeExport() {
+        cancelBatchPending()
+        exportOpen = false
+    }
 
     fun saveToGallery() {
         if (isBatch) {
-            saveAllBatchToGallery()
+            startBatch(BatchAction.Save)
             return
         }
         export(ExportStatus.Saving) { file ->
@@ -278,55 +326,176 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun saveAllBatchToGallery() {
-        if (exportStatus.isWorking) return
-        saveCurrentToBatch()
-        exportStatus = ExportStatus.Saving
-        val list = batchUris.toList()
-        val opts = exportOptions
-        val curEffect = effect
-        val curIntensity = intensity
-        val curSolid = solidColor
-        val auto = selectionMode == SelectionMode.Auto
+    // --- Batch: check for visible faces, ask, then save or share ---
 
-        viewModelScope.launch {
-            batchSaveProgress = 0 to list.size
-            exportStatus = try {
+    /** The faces [u] would be exported with, or null if they were never searched for. */
+    private fun facesFor(u: Uri): List<FaceRegion>? = batchFaces(
+        edited = if (u == uri && readyToExport) faces else batchEdits[u]?.faces,
+        found = batchFound[u]?.faces,
+        auto = selectionMode == SelectionMode.Auto,
+        hideAll = u in batchHideAll,
+    ) { face, blurred -> face.copy(blurred = blurred) }
+
+    /** Visible faces in the batch photos that are already known. */
+    val batchVisible: VisibleCount
+        get() = countVisible(batchUris.mapNotNull(::facesFor)) { it.blurred }
+
+    /** Every batch save and share starts here, so none skips the check. */
+    private fun startBatch(action: BatchAction) {
+        if (exportStatus.isWorking || batchRunJob?.isActive == true || batchQuestion != null) return
+        if (loading) return
+        if (!readyToExport) { // the open photo could not be read: say so instead of doing nothing
+            batchFailure = batchFailureText(action, 0, batchUris.size)
+            exportStatus = ExportStatus.Failed
+            return
+        }
+        saveCurrentToBatch()
+        val list = batchUris.toList()
+        batchAction = action
+        batchFailure = null
+        batchShare = null
+        batchProgress = 0 to list.size
+        exportStatus = ExportStatus.Checking
+        batchCheckJob = viewModelScope.launch {
+            try {
                 list.forEachIndexed { idx, u ->
-                    val saved = batchEdits[u]
-                    val b: Bitmap
-                    val itemFaces: List<FaceRegion>
-                    val e: Effect; val i: Float; val sc: Int
-                    val pw: Int
-                    if (saved != null) {
-                        b = PhotoLoader.load(getApplication(), u)
-                        itemFaces = saved.faces
-                        pw = saved.previewWidth
-                        e = saved.effect; i = saved.intensity; sc = saved.solidColor
-                    } else {
-                        b = PhotoLoader.load(getApplication(), u)
-                        itemFaces = FaceFinder.detect(b).map { it.copy(blurred = auto) }
-                        pw = b.width
-                        e = curEffect; i = curIntensity; sc = curSolid
+                    if (u !in batchEdits && u !in batchFound) {
+                        val b = PhotoLoader.load(getApplication(), u)
+                        val found = FaceFinder.detect(b)
+                        currentCoroutineContext().ensureActive()
+                        batchFound[u] = FoundFaces(found, b.width)
                     }
-                    val file = Exporter.renderToTempFile(getApplication(), u, itemFaces, pw, e, i, opts, sc)
-                    Exporter.saveToGallery(getApplication(), file)
-                    file.delete()
-                    val thumbBmp = withContext(Dispatchers.Default) {
-                        EffectRenderer.render(b, itemFaces, e, i, sc)
-                    }
-                    RecentStore.get(getApplication()).add(u, e, i, sc, itemFaces, b.width, b.height, thumbBmp)
-                    batchSaveProgress = (idx + 1) to list.size
+                    batchProgress = (idx + 1) to list.size
                 }
-                exportedSinceEdit = true
-                ExportStatus.Saved
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                Log.w("samar", "Batch export failed", e)
-                ExportStatus.Failed
+                currentCoroutineContext().ensureActive()
+                Log.w("samar", "Batch check failed", e)
+                batchFailure = batchFailureText(action, 0, list.size)
+                exportStatus = ExportStatus.Failed
+                return@launch
+            }
+            val count = batchVisible
+            if (count.photos == 0) {
+                runBatch(action)
+            } else {
+                exportStatus = ExportStatus.Idle
+                batchQuestion = BatchQuestion(action, count)
             }
         }
+    }
+
+    fun hideAllAndContinue() {
+        val question = batchQuestion ?: return
+        batchQuestion = null
+        setAllFacesBlurred(true) // the open photo, with undo
+        batchUris.forEach { u ->
+            val edits = batchEdits[u]
+            if (edits != null) {
+                batchEdits[u] = edits.copy(faces = edits.faces.map { it.copy(blurred = true) })
+            } else {
+                batchHideAll.add(u)
+            }
+            facesFor(u)?.let { f -> batchBlurredCounts[u] = f.count { it.blurred } }
+        }
+        runBatch(question.action)
+    }
+
+    fun continueAnyway() {
+        val question = batchQuestion ?: return
+        batchQuestion = null
+        runBatch(question.action)
+    }
+
+    /** Drops the check, the question and an unfinished share. A save that has started goes on. */
+    fun cancelBatchPending() {
+        val checking = batchCheckJob?.isActive == true
+        val sharing = batchRunJob?.isActive == true && batchAction == BatchAction.Share
+        batchCheckJob?.cancel()
+        if (sharing) batchRunJob?.cancel()
+        batchQuestion = null
+        batchShare = null
+        if (checking || sharing) {
+            exportStatus = ExportStatus.Idle
+            batchProgress = null
+        }
+    }
+
+    fun batchShareOpened() {
+        batchShare = null
+    }
+
+    private fun runBatch(action: BatchAction) {
+        val items = batchUris.map { u ->
+            val itemFaces = facesFor(u) ?: return // never happens after the check; export nothing if it does
+            val edits = batchEdits[u]
+            if (edits != null) {
+                RenderItem(u, itemFaces, edits.previewWidth, edits.effect, edits.intensity, edits.solidColor)
+            } else {
+                val width = batchFound[u]?.previewWidth ?: return
+                RenderItem(u, itemFaces, width, effect, intensity, solidColor)
+            }
+        }
+        val opts = exportOptions
+        val generation = batchGeneration
+        batchAction = action
+        batchProgress = 0 to items.size
+        exportStatus = if (action == BatchAction.Save) ExportStatus.Saving else ExportStatus.PreparingShare
+        batchRunJob = viewModelScope.launch {
+            val shared = mutableListOf<File>()
+            var done = 0
+            var handedOver = false
+            // A save that outlives its batch (closed meanwhile) must not touch the next one.
+            fun sameBatch() = generation == batchGeneration
+            try {
+                for (item in items) {
+                    val file = Exporter.renderToTempFile(
+                        getApplication(), item.uri, item.faces, item.previewWidth,
+                        item.effect, item.intensity, opts, item.solidColor,
+                    )
+                    if (action == BatchAction.Save) {
+                        Exporter.saveToGallery(getApplication(), file)
+                        file.delete()
+                        addBatchItemToRecent(item)
+                    } else {
+                        shared += file
+                    }
+                    done++
+                    if (sameBatch()) batchProgress = done to items.size
+                }
+                if (!sameBatch()) return@launch
+                if (action == BatchAction.Save) {
+                    exportStatus = ExportStatus.Saved
+                } else {
+                    batchShare = shared.map { Exporter.shareUri(getApplication(), it) }
+                    handedOver = true
+                    exportStatus = ExportStatus.Idle
+                }
+                exportedSinceEdit = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                currentCoroutineContext().ensureActive()
+                Log.w("samar", "Batch export failed", e)
+                if (sameBatch()) {
+                    batchFailure = batchFailureText(action, done, items.size)
+                    exportStatus = ExportStatus.Failed
+                }
+            } finally {
+                if (!handedOver) shared.forEach { it.delete() }
+            }
+        }
+    }
+
+    private suspend fun addBatchItemToRecent(item: RenderItem) {
+        val b = PhotoLoader.load(getApplication(), item.uri)
+        val thumb = withContext(Dispatchers.Default) {
+            EffectRenderer.render(b, item.faces, item.effect, item.intensity, item.solidColor)
+        }
+        RecentStore.get(getApplication()).add(
+            item.uri, item.effect, item.intensity, item.solidColor, item.faces, b.width, b.height, thumb,
+        )
     }
 
     private fun recordInRecent() {
@@ -337,10 +506,17 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun share(options: ExportOptions = exportOptions, onReady: (Uri) -> Unit) = export(ExportStatus.PreparingShare, options) { file ->
-        onReady(Exporter.shareUri(getApplication(), file))
-        exportedSinceEdit = true
-        ExportStatus.Idle
+    /** In a batch [onReady] is not used: the copies arrive in [batchShare], after the check. */
+    fun share(options: ExportOptions = exportOptions, onReady: (Uri) -> Unit) {
+        if (isBatch) {
+            startBatch(BatchAction.Share)
+            return
+        }
+        export(ExportStatus.PreparingShare, options) { file ->
+            onReady(Exporter.shareUri(getApplication(), file))
+            exportedSinceEdit = true
+            ExportStatus.Idle
+        }
     }
 
     private fun export(
@@ -419,6 +595,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
             reset()
             applyPresetValues(activePreset)
         } else {
+            cancelBatchPending()
             loadJob?.cancel(); renderJob?.cancel()
             base = null; rendered = null; faces = emptyList()
             showOriginal = false; hideOverlays = false
@@ -450,8 +627,11 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                         solidColor = restore.solidColor
                     }
                     else -> {
-                        val auto = hideAll || selectionMode == SelectionMode.Auto
-                        faces = FaceFinder.detect(bitmap).map { it.copy(blurred = auto) }
+                        val auto = hideAll || selectionMode == SelectionMode.Auto ||
+                            (keepBatch && newUri in batchHideAll)
+                        // The batch check may have searched this photo already.
+                        val found = if (keepBatch) batchFound[newUri]?.faces else null
+                        faces = (found ?: FaceFinder.detect(bitmap)).map { it.copy(blurred = auto) }
                     }
                 }
                 updateBatchCount()
@@ -573,6 +753,10 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun reset() {
+        cancelBatchPending()
+        batchGeneration++
+        batchRunJob = null; batchAction = null; batchFailure = null
+        batchFound.clear(); batchHideAll.clear()
         loadJob?.cancel(); renderJob?.cancel()
         uri = null; fileName = null; loading = false; failed = false; fromRecent = false
         base = null; rendered = null; faces = emptyList()
@@ -583,14 +767,16 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         history.clear(); canUndo = false; intensityAtDragStart = null
         closeDraft()
         exportOpen = false; exportStatus = ExportStatus.Idle; exportedSinceEdit = false
-        batchUris = emptyList(); activeBatchIndex = 0; batchSaveProgress = null
+        batchUris = emptyList(); activeBatchIndex = 0; batchProgress = null
         batchThumbs.clear(); batchBlurredCounts.clear(); batchEdits.clear()
     }
 }
 
 sealed interface ExportStatus {
-    val isWorking: Boolean get() = this == Saving || this == PreparingShare
+    val isWorking: Boolean get() = this == Checking || this == Saving || this == PreparingShare
     data object Idle : ExportStatus
+    /** Batch only: looking for visible faces before saving or sharing. */
+    data object Checking : ExportStatus
     data object Saving : ExportStatus
     data object PreparingShare : ExportStatus
     data object Saved : ExportStatus
