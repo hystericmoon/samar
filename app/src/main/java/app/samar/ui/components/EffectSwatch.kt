@@ -30,7 +30,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -46,8 +45,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.min
 
 /**
- * Six tactile rounded-square effect tiles showing REAL cropped photo previews from the active photo
- * for Blur / Glass / Smear / Pixel, plus crisp Haho geometric tiles for Solid & Shapes.
+ * Five tactile rounded-square effect tiles showing REAL cropped photo previews from the active photo
+ * for Blur / Glass / Smear / Pixel, plus a crisp Haho geometric tile for Solid.
  */
 @Composable
 fun EffectRow(
@@ -99,7 +98,6 @@ fun EffectRow(
                     val bmp = crops[effect]
                     when {
                         effect == Effect.Solid -> SolidTileArt()
-                        effect == Effect.Shapes -> ShapesTileArt()
                         bmp != null -> Image(
                             bmp,
                             contentDescription = null,
@@ -124,23 +122,6 @@ fun EffectRow(
 private fun SolidTileArt() {
     Box(Modifier.fillMaxSize().background(HahoBrand.Night), contentAlignment = Alignment.Center) {
         Box(Modifier.size(24.dp).background(HahoBrand.Lime, androidx.compose.foundation.shape.CircleShape))
-    }
-}
-
-@Composable
-private fun ShapesTileArt() {
-    Box(Modifier.fillMaxSize().background(HahoBrand.Panel), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(24.dp)) {
-            val w = size.width; val h = size.height
-            val path = Path().apply {
-                moveTo(0f, h)
-                lineTo(0f, h * 0.45f)
-                arcTo(androidx.compose.ui.geometry.Rect(0f, 0f, w, h * 0.9f), 180f, 180f, false)
-                lineTo(w, h)
-                close()
-            }
-            drawPath(path, HahoBrand.Lime)
-        }
     }
 }
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Test builds swap the icon's colours: Night mark on Lime -->
+    <color name="icon_background">#D1FF3C</color>
+    <color name="icon_mark">#170C3B</color>
+</resources>

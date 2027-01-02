@@ -14,8 +14,8 @@ android {
         applicationId = "app.samar"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "2.0"
+        versionCode = 7
+        versionName = "2.2"
     }
 
     // The upload key lives outside the project (~/samar-keys), never in this folder.
@@ -36,6 +36,12 @@ android {
     }
 
     buildTypes {
+        // Test builds are their own app ("samar dev"), so they sit next to the real samar
+        // instead of replacing it with a copy that can't be updated. See src/debug/res.
+        debug {
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

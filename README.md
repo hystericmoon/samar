@@ -83,7 +83,7 @@ Saved photos appear under *Recent* on Home. Tap one to reopen it with your edits
 
 samar isn't on Google Play yet. To install it from GitHub:
 
-1. On your Android phone, open the [latest release](https://github.com/hystericmoon/samar/releases/latest) and download **`samar-2.0.apk`**.
+1. On your Android phone, open the [latest release](https://github.com/hystericmoon/samar/releases/latest) and download **`samar-2.2.apk`**.
 2. Open the downloaded file. If Android asks, allow your browser or Files app to *install unknown apps*. You can turn this off again afterwards.
 3. Tap **Install**. Google Play Protect may say it doesn't recognise the app, because it isn't from the Play Store. Choose **Install anyway**.
 
@@ -94,7 +94,7 @@ Needs Android 8.0 (Oreo) or newer. On Android 8 and 9, samar asks for storage ac
 
 <br>
 
-Each release lists the APK's SHA-256 fingerprint. On a computer, run `shasum -a 256 samar-2.0.apk` and compare.
+Each release lists the APK's SHA-256 fingerprint. On a computer, run `shasum -a 256 samar-2.2.apk` and compare.
 
 The APK is signed with this certificate (SHA-256):
 
@@ -116,7 +116,7 @@ cd samar
 ./gradlew :app:assembleDebug
 ```
 
-Open the folder in Android Studio to run it on a phone or emulator. Release builds are signed with a key kept outside this repository; without it, `assembleRelease` produces an unsigned APK.
+Open the folder in Android Studio to run it on a phone or emulator. Test builds install as a separate app, **samar dev**, next to the real one; they keep their own Recent list and don't check for updates. Release builds are signed with a key kept outside this repository; without it, `assembleRelease` produces an unsigned APK.
 
 The Haho colours come from `haho-design-system`, which sends changes here as a pull request; `design/haho-version.json` records the commit they came from. Don't edit the generated files (`HahoColors.kt` and the two `haho_colors.xml`). Merging a colour update changes the next release, not the app people already have.
 
