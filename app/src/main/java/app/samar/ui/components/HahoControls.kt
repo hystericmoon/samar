@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -152,35 +153,40 @@ fun HahoIconButton(
     }
 }
 
-/** Compact pill button / toggle chip for Editor tool strips and Recent filters. */
+/**
+ * Compact pill button / toggle chip for Editor tool strips and Recent filters.
+ * @param selected null for a plain action; true or false for a toggle or one of several choices.
+ */
 @Composable
 fun HahoPillButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false,
+    selected: Boolean? = null,
     plain: Boolean = false,
     enabled: Boolean = true,
     icon: ImageVector? = null,
+    role: Role = Role.Button,
 ) {
     val c = Samar.colors
+    val on = selected == true
     val bg = when {
         plain -> Color.Transparent
-        selected && c.isDark -> c.surfaceRaised
-        selected -> c.ink
+        on && c.isDark -> c.surfaceSunk
+        on -> c.ink
         else -> c.surfaceRaised
     }
     val fg = when {
         !enabled -> c.inkMuted.copy(alpha = 0.45f)
         plain -> c.ink
-        selected && c.isDark -> c.ink
-        selected -> c.surface
+        on && c.isDark -> HahoBrand.Lime
+        on -> c.surface
         else -> c.ink
     }
     val borderColor = when {
         plain -> Color.Transparent
-        selected && c.isDark -> c.lineControl
-        selected -> c.ink
+        on && c.isDark -> HahoBrand.Lime
+        on -> c.ink
         else -> c.lineControl
     }
     Row(
@@ -188,11 +194,12 @@ fun HahoPillButton(
             .heightIn(min = 36.dp)
             .clip(SamarShapes.pill)
             .background(bg, SamarShapes.pill)
-            .then(if (!plain) Modifier.border(1.dp, borderColor, SamarShapes.pill) else Modifier)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .then(if (!plain) Modifier.border(if (on) 2.dp else 1.dp, borderColor, SamarShapes.pill) else Modifier)
+            .clickable(enabled = enabled, role = role, onClick = onClick)
+            .semantics { if (selected != null) this.selected = selected }
             .padding(horizontal = if (plain) 10.dp else 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
