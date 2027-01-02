@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.AndroidViewModel
@@ -26,7 +27,9 @@ import app.samar.export.BatchAction
 import app.samar.export.ExportOptions
 import app.samar.export.Exporter
 import app.samar.export.VisibleCount
+import app.samar.export.BatchMark
 import app.samar.export.batchFaces
+import app.samar.export.batchMark
 import app.samar.export.batchFailureText
 import app.samar.export.countVisible
 import kotlinx.coroutines.CancellationException
@@ -116,12 +119,11 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     var batchUris by mutableStateOf(emptyList<Uri>()); private set
     var activeBatchIndex by mutableIntStateOf(0); private set
     val batchThumbs = mutableStateMapOf<Uri, Bitmap>()
-    val batchBlurredCounts = mutableStateMapOf<Uri, Int>()
     private val batchEdits = mutableStateMapOf<Uri, BatchItemEdits>()
     /** Kept apart from [batchEdits]: an unopened photo still follows the current effect and colour. */
     private val batchFound = mutableStateMapOf<Uri, FoundFaces>()
     /** Unopened photos for which "Hide all faces" was chosen. */
-    private val batchHideAll = mutableSetOf<Uri>()
+    private val batchHideAll = mutableStateSetOf<Uri>()
     /** How far the check, the saving or the preparing to share is. */
     var batchProgress by mutableStateOf<Pair<Int, Int>?>(null); private set
     /** The button that was pressed. */
@@ -141,7 +143,6 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         batchUris = uris.take(20)
         activeBatchIndex = 0
         batchThumbs.clear()
-        batchBlurredCounts.clear()
         batchEdits.clear()
         batchFound.clear()
         batchHideAll.clear()
@@ -183,7 +184,6 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         val current = uri ?: return
         val b = base ?: return
         batchEdits[current] = BatchItemEdits(faces, effect, intensity, solidColor, b.width)
-        batchBlurredCounts[current] = faces.count { it.blurred }
     }
 
     // --- Add / adjust face ---
@@ -336,6 +336,9 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         hideAll = u in batchHideAll,
     ) { face, blurred -> face.copy(blurred = blurred) }
 
+    /** What the sign on [u] in the strip says: the same faces that the export would use. */
+    fun batchMarkOf(u: Uri): BatchMark = batchMark(facesFor(u)) { it.blurred }
+
     /** Visible faces in the batch photos that are already known. */
     val batchVisible: VisibleCount
         get() = countVisible(batchUris.mapNotNull(::facesFor)) { it.blurred }
@@ -397,7 +400,6 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 batchHideAll.add(u)
             }
-            facesFor(u)?.let { f -> batchBlurredCounts[u] = f.count { it.blurred } }
         }
         runBatch(question.action)
     }
@@ -573,7 +575,6 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         if (newUri == uri && batchUris.isEmpty()) return
         batchUris = emptyList()
         batchThumbs.clear()
-        batchBlurredCounts.clear()
         batchEdits.clear()
         activeBatchIndex = 0
         loadSingle(newUri, restore, keepBatch = false)
@@ -733,7 +734,6 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun updateBatchCount() {
         val u = uri ?: return
-        if (batchUris.isNotEmpty()) batchBlurredCounts[u] = faces.count { it.blurred }
     }
 
     private fun remember() {
@@ -768,7 +768,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         closeDraft()
         exportOpen = false; exportStatus = ExportStatus.Idle; exportedSinceEdit = false
         batchUris = emptyList(); activeBatchIndex = 0; batchProgress = null
-        batchThumbs.clear(); batchBlurredCounts.clear(); batchEdits.clear()
+        batchThumbs.clear(); batchEdits.clear()
     }
 }
 

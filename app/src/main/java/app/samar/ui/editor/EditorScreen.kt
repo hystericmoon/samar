@@ -77,6 +77,8 @@ import app.samar.data.SelectionMode
 import app.samar.editor.EditorViewModel
 import app.samar.editor.FaceRegion
 import app.samar.effects.Effect
+import app.samar.export.BatchMark
+import app.samar.export.batchMarkText
 import app.samar.effects.EffectRenderer
 import app.samar.ui.components.EffectRow
 import app.samar.ui.components.FaceBadgeToggle
@@ -339,9 +341,7 @@ private fun BatchFilmstrip(vm: EditorViewModel) {
         vm.batchUris.forEachIndexed { idx, uri ->
             val current = idx == vm.activeBatchIndex
             val thumb = vm.batchThumbs[uri]
-            val blurred = vm.batchBlurredCounts[uri]
-            val hasVisibleFaces = blurred == 0
-            val stateDesc = if (hasVisibleFaces) "visible faces" else "faces hidden"
+            val mark = vm.batchMarkOf(uri)
             Box(
                 Modifier
                     .size(width = 56.dp, height = 48.dp)
@@ -354,7 +354,7 @@ private fun BatchFilmstrip(vm: EditorViewModel) {
                     )
                     .clickable(role = Role.Button) { vm.selectBatchIndex(idx) }
                     .semantics(mergeDescendants = true) {
-                        contentDescription = "Photo ${idx + 1}, $stateDesc"
+                        contentDescription = "Photo ${idx + 1}, ${batchMarkText(mark)}"
                         selected = current
                     },
             ) {
@@ -366,7 +366,8 @@ private fun BatchFilmstrip(vm: EditorViewModel) {
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                if (hasVisibleFaces) {
+                // No sign for a photo without faces, or one that was not searched yet.
+                if (mark == BatchMark.Visible) {
                     // Triangle + "!" badge for visible faces (distinct shape from hidden check square).
                     Canvas(
                         Modifier
@@ -397,8 +398,8 @@ private fun BatchFilmstrip(vm: EditorViewModel) {
                             size = Size(1.8.dp.toPx(), 1.8.dp.toPx()),
                         )
                     }
-                } else {
-                    // Rounded square + check badge for hidden faces.
+                } else if (mark == BatchMark.Hidden) {
+                    // Rounded square + check badge: every face is hidden.
                     Box(
                         Modifier
                             .align(Alignment.BottomEnd)

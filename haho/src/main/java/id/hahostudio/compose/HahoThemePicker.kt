@@ -35,11 +35,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -56,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -84,8 +83,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import kotlin.math.hypot
 import kotlin.math.max
 
@@ -97,12 +95,14 @@ internal fun interface HahoRevealTrigger {
 internal val LocalHahoRevealTrigger = staticCompositionLocalOf<HahoRevealTrigger?> { null }
 
 /**
- * Wraps the app in [HahoTheme] and animates theme/mode changes as an expanding circle
- * originating from the pressed [HahoModePicker] part or [HahoThemePicker] block.
+ * Wraps the app in [HahoTheme]. After a press in [HahoModePicker] or [HahoThemePicker] the new colours
+ * grow as a circle out of the pressed place, over a picture of the old screen.
  *
- * Uses a single mounted content tree so scroll position and keyboard focus stay intact.
- * When animations are off, changes apply immediately. Rapid presses cancel the previous
- * reveal at once so the latest selection always wins and nothing lingers behind.
+ * The old screen is a real picture, not a recorded layer: a layer only points to the layers inside it
+ * (everything with `clip`, for example), and those change colour at once.
+ *
+ * There is one content tree, so scroll and focus stay. A second press ends the first circle at once.
+ * With animations off, or when the change did not come from a press, the colours change at once.
  */
 @Composable
 fun HahoThemeTransition(
@@ -111,107 +111,74 @@ fun HahoThemeTransition(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val effectiveDark = when (mode) {
+    val wantedDark = when (mode) {
         HahoMode.System -> isSystemInDarkTheme()
         HahoMode.Light -> false
         HahoMode.Dark -> true
     }
+    val wanted = theme to wantedDark
     val animationsEnabled = rememberAnimationsEnabled()
-    val currentKey = theme to effectiveDark
 
-    val layerA = rememberGraphicsLayer()
-    val layerB = rememberGraphicsLayer()
-    var activeIsA by remember { mutableStateOf(true) }
-    var lastKey by remember { mutableStateOf(currentKey) }
-    var isRevealing by remember { mutableStateOf(false) }
-    var hostOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
-    var hostSize by remember { mutableStateOf(Size.Zero) }
-    var pendingOriginInRoot by remember { mutableStateOf<Offset?>(null) }
-    var revealOrigin by remember { mutableStateOf<Offset?>(null) }
-    var revealGeneration by remember { mutableIntStateOf(0) }
-    var revealJob by remember { mutableStateOf<Job?>(null) }
+    val layer = rememberGraphicsLayer()
     val progress = remember { Animatable(1f) }
-    val scope = rememberCoroutineScope()
+    var onScreen by remember { mutableStateOf(wanted) }
+    var oldScreen by remember { mutableStateOf<ImageBitmap?>(null) }
+    var pressedAt by remember { mutableStateOf<Offset?>(null) }
+    var center by remember { mutableStateOf(Offset.Zero) }
+    var hostOffset by remember { mutableStateOf(Offset.Zero) }
+    val trigger = remember { HahoRevealTrigger { pressedAt = it } }
 
-    val trigger = remember {
-        HahoRevealTrigger { center -> pendingOriginInRoot = center }
-    }
+    // The old colours stay until their picture is taken.
+    val shown = if (animationsEnabled && pressedAt != null) onScreen else wanted
 
-    LaunchedEffect(currentKey, animationsEnabled) {
-        if (currentKey == lastKey) return@LaunchedEffect
-        lastKey = currentKey
-        revealJob?.cancel()
-        revealJob = null
-        val originInRoot = pendingOriginInRoot
-        pendingOriginInRoot = null
-
-        if (!animationsEnabled || hostSize.width <= 0f || hostSize.height <= 0f) {
-            isRevealing = false
-            progress.snapTo(1f)
-            return@LaunchedEffect
-        }
-
-        // Flip active layer so the previous rendered frame stays frozen behind.
-        activeIsA = !activeIsA
-        revealOrigin = originInRoot?.let { it - hostOffsetInRoot }
-            ?: Offset(hostSize.width / 2f, hostSize.height / 2f)
-        val gen = ++revealGeneration
-        isRevealing = true
-        progress.snapTo(0f)
-
-        val job = scope.launch {
+    LaunchedEffect(wanted, animationsEnabled) {
+        val from = pressedAt
+        val picture = if (wanted != onScreen && animationsEnabled && from != null) {
+            oldScreen = null
             try {
-                progress.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(
-                        durationMillis = HahoMotion.timeMoveMs,
-                        easing = HahoMotion.easeOut,
-                    ),
-                )
-            } finally {
-                if (revealGeneration == gen) {
-                    isRevealing = false
-                    revealJob = null
-                }
+                layer.toImageBitmap()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null // No picture, then no circle: the colours still change.
             }
+        } else {
+            null
         }
-        revealJob = job
+        if (picture != null && from != null) {
+            progress.snapTo(0f)
+            center = from - hostOffset
+            oldScreen = picture
+        }
+        pressedAt = null
+        onScreen = wanted
+        if (picture == null) return@LaunchedEffect
+        try {
+            progress.animateTo(1f, tween(HahoMotion.timeMoveMs, easing = HahoMotion.easeOut))
+        } finally {
+            if (oldScreen === picture) oldScreen = null
+        }
     }
 
     CompositionLocalProvider(LocalHahoRevealTrigger provides trigger) {
-        HahoTheme(theme = theme, mode = mode) {
+        HahoTheme(theme = shown.first, mode = if (shown.second) HahoMode.Dark else HahoMode.Light) {
             Box(
                 modifier
-                    .onGloballyPositioned { coords ->
-                        hostOffsetInRoot = coords.positionInRoot()
-                        hostSize = Size(coords.size.width.toFloat(), coords.size.height.toFloat())
-                    }
-                    .testTag(if (isRevealing) "haho_theme_revealing" else "haho_theme_settled")
+                    .onGloballyPositioned { hostOffset = it.positionInRoot() }
+                    .testTag(if (oldScreen != null) "haho_theme_revealing" else "haho_theme_settled")
                     .drawWithContent {
-                        if (size.width < 1f || size.height < 1f) {
-                            drawContent()
-                            return@drawWithContent
-                        }
-                        val activeLayer = if (activeIsA) layerA else layerB
-                        val frozenLayer = if (activeIsA) layerB else layerA
-                        if (!isRevealing) {
-                            activeLayer.record { this@drawWithContent.drawContent() }
-                            drawLayer(activeLayer)
+                        layer.record { this@drawWithContent.drawContent() }
+                        val old = oldScreen
+                        if (old == null) {
+                            drawLayer(layer)
                         } else {
-                            drawLayer(frozenLayer)
-                            activeLayer.record { this@drawWithContent.drawContent() }
-                            val center = revealOrigin ?: Offset(size.width / 2f, size.height / 2f)
-                            val maxRadius = hypot(
+                            drawImage(old)
+                            val full = hypot(
                                 max(center.x, size.width - center.x),
                                 max(center.y, size.height - center.y),
                             )
-                            val radius = (maxRadius * progress.value).coerceAtLeast(0f)
-                            val path = Path().apply {
-                                addOval(Rect(center = center, radius = radius))
-                            }
-                            clipPath(path) {
-                                drawLayer(activeLayer)
-                            }
+                            val circle = Path().apply { addOval(Rect(center, full * progress.value)) }
+                            clipPath(circle) { drawLayer(layer) }
                         }
                     },
             ) {

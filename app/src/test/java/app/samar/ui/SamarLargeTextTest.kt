@@ -31,6 +31,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.samar.data.SamarPresets
 import app.samar.data.SelectionMode
 import app.samar.data.ThemeMode
+import app.samar.editor.BatchItemEdits
 import app.samar.editor.EditorViewModel
 import app.samar.editor.FaceRegion
 import app.samar.editor.RegionShape
@@ -116,9 +117,12 @@ class SamarLargeTextTest {
             val uris = (1..3).map { Uri.parse("content://sample/photo_$it.jpg") }
             setState(vm, "batchUris", uris)
             uris.forEach { vm.batchThumbs[it] = bmp }
-            vm.batchBlurredCounts[uris[0]] = 1
-            vm.batchBlurredCounts[uris[1]] = 0
-            vm.batchBlurredCounts[uris[2]] = 2
+            // The open photo has one hidden and one visible face, the second is done, the third was never opened.
+            setState(vm, "uri", uris[0])
+            @Suppress("UNCHECKED_CAST")
+            val edits = vm.javaClass.getDeclaredField("batchEdits").apply { isAccessible = true }.get(vm) as MutableMap<Uri, BatchItemEdits>
+            edits[uris[0]] = BatchItemEdits(vm.faces, Effect.Gaussian, 0.7f, 0, 400)
+            edits[uris[1]] = BatchItemEdits(vm.faces.map { it.copy(blurred = true) }, Effect.Gaussian, 0.7f, 0, 400)
         }
         if (withDraft) {
             setState(
@@ -194,9 +198,9 @@ class SamarLargeTextTest {
         val vm = makeVm(batch = true)
         renderAt200 { EditorScreen(vm = vm, onBack = {}) }
 
-        rule.onNodeWithContentDescription("Photo 1, faces hidden").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Photo 2, visible faces").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Photo 3, faces hidden").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Photo 1, has visible faces").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Photo 2, faces hidden").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Photo 3, not checked yet").assertIsDisplayed()
         captureIfEnabled("editor_batch_200")
     }
 

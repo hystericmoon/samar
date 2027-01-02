@@ -261,7 +261,8 @@ class SamarThemePickerTest {
             rule.mainClock.advanceTimeByFrame()
             rule.mainClock.advanceTimeBy(40L)
         }
-        rule.mainClock.advanceTimeBy(500L)
+        // Let the last circle finish.
+        rule.mainClock.autoAdvance = true
         rule.waitForIdle()
 
         assertEquals(HahoThemeId.Berry, theme)
