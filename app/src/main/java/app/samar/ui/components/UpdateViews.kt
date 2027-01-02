@@ -54,9 +54,16 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
         action = if (status !is UpdateStatus.Downloading) {
             {
+                val reinstall = (status as? UpdateStatus.Failed)?.reinstall == true
                 HahoButton(
-                    text = if (status is UpdateStatus.Failed) "Retry" else "Update",
-                    onClick = { Updater.downloadAndInstall(context, release) },
+                    text = when {
+                        reinstall -> "Open GitHub"
+                        status is UpdateStatus.Failed -> "Retry"
+                        else -> "Update"
+                    },
+                    onClick = {
+                        if (reinstall) Updater.openPage(context, release) else Updater.downloadAndInstall(context, release)
+                    },
                     height = 36.dp,
                 )
             }
@@ -70,12 +77,13 @@ fun UpdateSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val prefs = remember { UpdatePreference(context) }
     var auto by remember { mutableStateOf(prefs.autoCheck) }
+    val testBuild = remember { Updater.isTestBuild(context) }
     val status = Updater.status
     val c = Samar.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Updates", style = Samar.type.title3, color = c.ink, modifier = Modifier.weight(1f))
-            HahoStatusBadge(
+            if (!testBuild) HahoStatusBadge(
                 when (status) {
                     is UpdateStatus.Available -> "Update"
                     is UpdateStatus.Failed -> "Check"
@@ -84,6 +92,10 @@ fun UpdateSection(modifier: Modifier = Modifier) {
             )
         }
         Text("samar v${remember { Updater.currentVersion(context) }}", style = Samar.type.mono, color = c.inkMuted)
+        if (testBuild) {
+            Text("This is a test build, so it doesn't check for updates.", style = Samar.type.caption, color = c.inkMuted)
+            return@Column
+        }
         HahoSettingRow(
             title = "Check automatically",
             description = "Once a day from GitHub. Nothing else is sent.",
@@ -92,9 +104,12 @@ fun UpdateSection(modifier: Modifier = Modifier) {
         )
         val release = (status as? UpdateStatus.Available)?.release ?: (status as? UpdateStatus.Failed)?.release
         if (release != null) {
+            val reinstall = (status as? UpdateStatus.Failed)?.reinstall == true
             HahoButton(
-                text = "Update to ${release.version}",
-                onClick = { Updater.downloadAndInstall(context, release) },
+                text = if (reinstall) "Get ${release.version} on GitHub" else "Update to ${release.version}",
+                onClick = {
+                    if (reinstall) Updater.openPage(context, release) else Updater.downloadAndInstall(context, release)
+                },
                 modifier = Modifier.fillMaxWidth(),
                 height = 46.dp,
             )

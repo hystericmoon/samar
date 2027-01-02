@@ -33,7 +33,8 @@ sealed interface UpdateStatus {
     data class Available(val release: Release) : UpdateStatus
     /** [progress] 0..1, or null while the size is unknown. */
     data class Downloading(val release: Release, val progress: Float?) : UpdateStatus
-    data class Failed(val message: String, val release: Release? = null) : UpdateStatus
+    /** [reinstall]: trying again can't help; the user has to install [release] from its page. */
+    data class Failed(val message: String, val release: Release? = null, val reinstall: Boolean = false) : UpdateStatus
 }
 
 /**
@@ -44,10 +45,14 @@ sealed interface UpdateStatus {
  * - Checks at most once a day on its own (can be turned off in About), or when asked.
  * - Before installing, the downloaded APK must be samar, newer, and signed with the same key as
  *   the installed app. Android's installer then asks the user to confirm.
+ * - Test builds ("samar dev") never update themselves.
  */
 object Updater {
     private const val LATEST = "https://api.github.com/repos/hystericmoon/samar/releases/latest"
     private const val DAY_MS = 24L * 60 * 60 * 1000
+    private const val RELEASE_ID = "app.samar"
+    /** samar's upload certificate (SHA-256), the same one release.yml requires. */
+    private const val RELEASE_CERT = "a679719d2b18072ec56303257fe2a53ca83ee16d3f3e68d3c4df9ee5eb6eed23"
     private const val ALREADY_CURRENT = "You already have this version."
 
     var status: UpdateStatus by mutableStateOf(UpdateStatus.Idle); private set
@@ -57,8 +62,11 @@ object Updater {
 
     fun currentVersion(context: Context): String = packageInfo(context).versionName ?: "?"
 
+    fun isTestBuild(context: Context) = context.packageName != RELEASE_ID
+
     /** Called when the app opens: checks if automatic checks are on and a day has passed. */
     fun maybeAutoCheck(context: Context) {
+        if (isTestBuild(context)) return
         val prefs = UpdatePreference(context)
         if (!prefs.autoCheck) return
         if (System.currentTimeMillis() - prefs.lastCheck < DAY_MS) return
@@ -89,6 +97,16 @@ object Updater {
     fun downloadAndInstall(context: Context, release: Release) {
         if (job?.isActive == true) return
         val app = context.applicationContext
+        // Android refuses an update signed with another key, so say so before downloading anything.
+        if (signers(packageInfo(app, signerFlags)) != setOf(RELEASE_CERT)) {
+            status = UpdateStatus.Failed(
+                "This copy of samar was signed with a different key, so it can't update itself. " +
+                    "Uninstall it, then install ${release.version} from GitHub. Photos saved to your gallery are kept.",
+                release,
+                reinstall = true,
+            )
+            return
+        }
         // Android 8+: the user must allow samar to install apps once. Send them to that setting first.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !app.packageManager.canRequestPackageInstalls()) {
             context.startActivity(
@@ -115,6 +133,13 @@ object Updater {
             } catch (e: Exception) {
                 status = UpdateStatus.Failed("The download didn't finish. Try again.", release)
             }
+        }
+    }
+
+    /** Opens [release]'s page on GitHub, for copies that can't update themselves. */
+    fun openPage(context: Context, release: Release) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.pageUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 
@@ -189,16 +214,11 @@ object Updater {
     /** Returns null when the APK is a newer samar signed with our key, else a message for the user. */
     private fun verify(context: Context, apk: File): String? {
         val pm = context.packageManager
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageManager.GET_SIGNING_CERTIFICATES
-        } else {
-            @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
-        }
-        val candidate = pm.getPackageArchiveInfo(apk.path, flags)
+        val candidate = pm.getPackageArchiveInfo(apk.path, signerFlags)
             ?: return "The download isn't a valid app. Try again."
         if (candidate.packageName != context.packageName) return "The download isn't samar."
         if (versionCode(candidate) <= versionCode(packageInfo(context))) return ALREADY_CURRENT
-        if (signers(candidate) != signers(packageInfo(context, flags))) {
+        if (signers(candidate) != signers(packageInfo(context, signerFlags))) {
             return "The download isn't signed by samar's developer, so it wasn't installed."
         }
         return null
@@ -213,6 +233,13 @@ object Updater {
         }
         context.startActivity(intent)
     }
+
+    private val signerFlags: Int
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+        }
 
     private fun signers(info: PackageInfo): Set<String> {
         val sigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

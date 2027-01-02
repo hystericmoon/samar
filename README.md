@@ -116,7 +116,7 @@ cd samar
 ./gradlew :app:assembleDebug
 ```
 
-Open the folder in Android Studio to run it on a phone or emulator. Release builds are signed with a key kept outside this repository; without it, `assembleRelease` produces an unsigned APK.
+Open the folder in Android Studio to run it on a phone or emulator. Test builds install as a separate app, **samar dev**, next to the real one; they keep their own Recent list and don't check for updates. Release builds are signed with a key kept outside this repository; without it, `assembleRelease` produces an unsigned APK.
 
 <details>
 <summary><b>Where things are</b></summary>
