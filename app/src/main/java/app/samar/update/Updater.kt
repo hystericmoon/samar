@@ -212,16 +212,35 @@ object Updater {
     // --- Checks and install ---
 
     /** Returns null when the APK is a newer samar signed with our key, else a message for the user. */
-    private fun verify(context: Context, apk: File): String? {
+    internal fun verify(context: Context, apk: File): String? {
         val pm = context.packageManager
         val candidate = pm.getPackageArchiveInfo(apk.path, signerFlags)
             ?: return "The download isn't a valid app. Try again."
         if (candidate.packageName != context.packageName) return "The download isn't samar."
         if (versionCode(candidate) <= versionCode(packageInfo(context))) return ALREADY_CURRENT
-        if (signers(candidate) != signers(packageInfo(context, signerFlags))) {
+        val candSigners = signers(candidate)
+        val installedSigners = signers(packageInfo(context, signerFlags))
+        if (candSigners.isEmpty() || candSigners != installedSigners) {
             return "The download isn't signed by samar's developer, so it wasn't installed."
         }
         return null
+    }
+
+    /** Verifies [apk] matches the expected lowercase or uppercase SHA-256 hex digest. */
+    internal fun verifySha256(apk: File, expectedHex: String): Boolean {
+        val expected = expectedHex.trim().lowercase()
+        if (!Regex("[0-9a-f]{64}").matches(expected)) return false
+        val digest = MessageDigest.getInstance("SHA-256")
+        apk.inputStream().use { input ->
+            val buf = ByteArray(16 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                digest.update(buf, 0, n)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        return actual == expected
     }
 
     private fun install(context: Context, apk: File) {
