@@ -253,6 +253,8 @@ class SamarLargeTextTest {
             SettingsScreen(
                 themeMode = ThemeMode.Light,
                 onThemeModeChange = {},
+                appTheme = HahoThemeId.Studio,
+                onAppThemeChange = {},
                 selectionMode = SelectionMode.Auto,
                 onSelectionModeChange = {},
                 onBack = {},
@@ -273,6 +275,8 @@ class SamarLargeTextTest {
             SettingsScreen(
                 themeMode = ThemeMode.Light,
                 onThemeModeChange = {},
+                appTheme = HahoThemeId.Studio,
+                onAppThemeChange = {},
                 selectionMode = SelectionMode.Auto,
                 onSelectionModeChange = {},
                 onBack = {},

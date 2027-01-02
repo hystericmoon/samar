@@ -47,7 +47,11 @@ import app.samar.data.NoticesLoader
 import app.samar.data.SelectionMode
 import app.samar.data.ThemeMode
 import id.hahostudio.compose.HahoIconButton
+import id.hahostudio.compose.HahoMode
+import id.hahostudio.compose.HahoModePicker
 import id.hahostudio.compose.HahoSegment
+import id.hahostudio.compose.HahoThemeId
+import id.hahostudio.compose.HahoThemePicker
 import app.samar.ui.components.PairOrStackText
 import app.samar.ui.components.UpdateSection
 import app.samar.ui.icons.SamarIcons
@@ -64,6 +68,8 @@ import kotlinx.coroutines.withContext
 fun SettingsScreen(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
+    appTheme: HahoThemeId,
+    onAppThemeChange: (HahoThemeId) -> Unit,
     selectionMode: SelectionMode,
     onSelectionModeChange: (SelectionMode) -> Unit,
     onBack: () -> Unit,
@@ -113,13 +119,39 @@ fun SettingsScreen(
         ) {
             SettingsCard {
                 Text("Appearance", style = Haho.type.title3, color = c.ink)
-                HahoSegment(
-                    options = ThemeMode.entries,
-                    selected = themeMode,
-                    label = { if (it == ThemeMode.Dark) "Night" else it.name },
-                    onSelect = onThemeModeChange,
+                val hahoMode = when (themeMode) {
+                    ThemeMode.System -> HahoMode.System
+                    ThemeMode.Light -> HahoMode.Light
+                    ThemeMode.Dark -> HahoMode.Dark
+                }
+                HahoModePicker(
+                    selected = hahoMode,
+                    onSelect = { mode ->
+                        onThemeModeChange(
+                            when (mode) {
+                                HahoMode.System -> ThemeMode.System
+                                HahoMode.Light -> ThemeMode.Light
+                                HahoMode.Dark -> ThemeMode.Dark
+                            },
+                        )
+                    },
                 )
-                Text("Default selection", style = Haho.type.title3, color = c.ink, modifier = Modifier.padding(top = 4.dp))
+                Text(
+                    "Colours",
+                    style = Haho.type.uiStrong,
+                    color = c.ink,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                HahoThemePicker(
+                    own = HahoThemeId.Studio,
+                    ownLabel = "samar's own",
+                    selected = appTheme,
+                    onSelect = onAppThemeChange,
+                )
+            }
+
+            SettingsCard {
+                Text("Default selection", style = Haho.type.title3, color = c.ink)
                 HahoSegment(
                     options = SelectionMode.entries,
                     selected = selectionMode,

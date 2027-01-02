@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.samar.R
 import id.hahostudio.compose.Haho
+import id.hahostudio.compose.HahoThemeId
+import id.hahostudio.compose.hahoColors
 
 /**
  * The "Smear" logo mark (see DESIGN_BRIEF.md "Logo").
@@ -48,8 +50,10 @@ fun SamarBrandBadge(
     badgeSize: Dp = 30.dp,
 ) {
     val c = Haho.colors
-    val badgeBg = if (c.isDark) c.offWhite else c.night
-    val badgeFg = if (c.isDark) c.night else c.lime
+    // The samar logo badge keeps Studio colours in every theme (Task 4b point 6).
+    val studio = hahoColors(HahoThemeId.Studio, dark = c.isDark)
+    val badgeBg = if (c.isDark) studio.offWhite else studio.night
+    val badgeFg = if (c.isDark) studio.night else studio.lime
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = "samar" },
         verticalAlignment = Alignment.CenterVertically,

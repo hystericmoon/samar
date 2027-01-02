@@ -69,7 +69,7 @@ import androidx.compose.ui.window.DialogProperties
 enum class HahoButtonKind { Primary, Quiet, Outline, Danger }
 
 @Composable
-private fun rememberAnimationsEnabled(): Boolean {
+internal fun rememberAnimationsEnabled(): Boolean {
     val override = LocalHahoReduceMotion.current
     if (override != null) return !override
     val context = LocalContext.current
