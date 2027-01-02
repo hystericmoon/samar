@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- samar logo mark "Smear" for 24dp and under (two cuts a side), on a 96x96 grid
+     (see DESIGN_BRIEF.md "Logo").
+     Fill is black; tint it in code (accent in the Home top bar). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M5,48A43,43 0 0 1 65.593,8.764A5.3,5.3 0 0 1 63.425,18.9L43.3,18.9A3.3,3.3 0 0 0 43.3,25.5L81.548,25.5A5.3,5.3 0 0 1 81.548,36.1L36.3,36.1A3.3,3.3 0 0 0 36.3,42.7L85.7,42.7A5.3,5.3 0 0 1 91,48A43,43 0 0 1 30.407,87.236A5.3,5.3 0 0 1 32.575,77.1L52.7,77.1A3.3,3.3 0 0 0 52.7,70.5L14.452,70.5A5.3,5.3 0 0 1 14.452,59.9L59.7,59.9A3.3,3.3 0 0 0 59.7,53.3L10.3,53.3A5.3,5.3 0 0 1 5,48Z" />
+</vector>

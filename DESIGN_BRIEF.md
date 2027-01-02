@@ -173,23 +173,27 @@ Sizes used: wordmark 26, hero headline 34, screen titles 19, section headings 18
 
 ## Logo
 
-Six rounded horizontal bars forming a circle, each shifted sideways. Build it as a vector drawable and as an adaptive app icon.
+The mark is called **Smear**: a solid circle whose top half streaks right and bottom half streaks left, like the Smear effect, leaving an s. It looks the same turned upside down. Build it as a vector drawable and as an adaptive app icon.
 
-On a 64 x 64 grid, every bar has height 7.5 and corner radius 3.75:
+On a 96 x 96 grid:
 
-| Bar | x | y | width |
-|---|---|---|---|
-| 1 | 15.75 | 6.5 | 28.5 |
-| 2 | 11.51 | 15.2 | 44.98 |
-| 3 | 11.37 | 23.9 | 51.26 |
-| 4 | 9.37 | 32.6 | 51.26 |
-| 5 | 7.51 | 41.3 | 44.98 |
-| 6 | 13.75 | 50.0 | 28.5 |
+| | Full | Small |
+|---|---|---|
+| Circle centre | 48, 48 | 48, 48 |
+| Circle radius | 43 | 43 |
+| Cuts per half | 3 | 2 |
+| Bar height | 7.4 | 10.6 |
+| Cut height | 4.886 | 6.6 |
+| Cuts stop at x (top half, top to bottom) | 44, 33, 36 | 40, 33 |
 
-- App icon: Neon #E3EF4F mark on Navy #1F06AC.
+- Bar ends and cut ends are fully round.
+- The bottom half is the top half rotated 180 degrees.
+- Use Full above 24dp, and Small at 24dp and under (Home badge, favicon).
+
+- App icon: Lime #D1FF3C mark on Night #170C3B.
 - Themed (monochrome) icon: the mark in a single color.
-- Dark variant: same as light (Neon on Navy).
-- In the Home top bar, the mark uses the accent color next to the wordmark.
+- Dark variant: same as light (Lime on Night).
+- In the Home top bar, the mark sits in a 30dp rounded-square badge next to the wordmark: Lime on Night in light, Night on Off-white in dark.
 
 ## Accessibility
 

@@ -21,7 +21,10 @@ import app.samar.R
 import app.samar.ui.theme.HahoBrand
 import app.samar.ui.theme.Samar
 
-/** Drop-in logo mark vector (ready to swap when the user supplies their new SVG). */
+/**
+ * The "Smear" logo mark (see DESIGN_BRIEF.md "Logo").
+ * At 24dp and under it uses the simpler drawing with two cuts a side.
+ */
 @Composable
 fun SamarLogoMark(
     modifier: Modifier = Modifier,
@@ -29,7 +32,9 @@ fun SamarLogoMark(
     color: Color = Samar.colors.ink,
 ) {
     Icon(
-        painter = painterResource(R.drawable.ic_samar_mark),
+        painter = painterResource(
+            if (size <= 24.dp) R.drawable.ic_samar_mark_small else R.drawable.ic_samar_mark,
+        ),
         contentDescription = null,
         tint = color,
         modifier = modifier.size(size),
@@ -57,7 +62,7 @@ fun SamarBrandBadge(
                 .background(badgeBg, RoundedCornerShape(badgeSize * 0.32f)),
             contentAlignment = Alignment.Center,
         ) {
-            SamarLogoMark(size = badgeSize * 0.58f, color = badgeFg)
+            SamarLogoMark(size = badgeSize * 0.7f, color = badgeFg)
         }
         if (showWordmark) {
             Text("samar", style = Samar.type.wordmark, color = c.ink)
