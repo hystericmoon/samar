@@ -15,7 +15,7 @@ Everything stays on your phone.
 
 <br>
 
-<img src="docs/readme/screens.png" alt="samar screens: Home, Edit photo, Add missed face, Export, and Home in dark mode">
+<img src="docs/readme/screens.png" alt="samar screens in dark mode: Home, the editor with four faces hidden, Export with before and after, and Settings with ten colour themes; then the editor in light mode">
 
 <br>
 
@@ -39,7 +39,7 @@ You took a photo with friends, strangers or kids in it, and you want to share it
 | 🔒 **Fully on-device** | Faces are found with Google's ML Kit model, which is *bundled inside the app*. Photos are never uploaded; the only connection samar makes is to GitHub, to check for its own updates. |
 | 🧭 **No tracking** | No accounts, no analytics, no ads, no uploads. |
 | 🧹 **Clean copies** | Saved photos have location and camera info (EXIF, GPS) removed by default. |
-| 🎨 **Five looks** | Gaussian, Glass, Smear, Pixelate and Solid, with one intensity slider. |
+| 🎨 **Five looks** | Blur, Glass, Smear, Pixel and Solid, with one intensity slider. |
 | ✋ **You stay in control** | Auto blurs every face it finds; Manual lets you pick. Resize any blur, keep faces visible, or draw over one the detector missed. |
 | 🌗 **Ten colours, light and dark** | Choose them in Settings. Light and dark can follow your phone. |
 | 🔄 **Stays up to date** | Checks GitHub once a day for a new version and updates in two taps. You can turn this off. |
@@ -48,34 +48,34 @@ You took a photo with friends, strangers or kids in it, and you want to share it
 
 ## Five effects
 
-<img src="docs/readme/effects.png" alt="The same portrait hidden with Gaussian, Glass, Smear, Pixelate and Solid">
+<img src="docs/readme/effects.png" alt="The same portrait hidden with Blur, Glass, Smear, Pixel and Solid">
 
 Every effect except Solid fades softly into the hair and skin around the face, so the result looks natural rather than cut out. Its strength scales with each face's size, so what you see in the preview is what gets saved.
 
-- **Gaussian**: a soft blur.
+- **Blur**: a soft blur.
 - **Glass**: frosted blur with a light white tint.
 - **Smear**: a long-exposure "head shake". The head streaks sideways in fine lines and fades into the background.
-- **Pixelate**: a blocky mosaic.
-- **Solid**: a flat, hard-edged cover in charcoal, black, white, navy or neon. Always fully opaque.
+- **Pixel**: a blocky mosaic.
+- **Solid**: a flat, hard-edged cover in charcoal, night, off-white, deep violet or lime. Always fully opaque.
 
 <img src="docs/readme/smear.png" alt="Before and after: a smiling man in a batik headwrap, then the same photo with the Smear effect on his face">
 
 > [!NOTE]
-> Smear is a stylistic effect. **Solid** or **Pixelate** hide identity more reliably.
+> Smear is a stylistic effect. **Solid** or **Pixel** hide identity more reliably.
 
 <br>
 
 ## How to use
 
-1. **Choose photo.** Tap *Choose photo* on Home and pick an image. samar opens it in the editor and finds the faces.
-2. **Check the faces.** Each face gets a box and a round toggle above it. A ✓ means it will be hidden; tap it to switch to ＋ and keep that face visible. Pinch or double-tap to zoom in on small faces.
-3. **Pick a look.** Scroll the effect row and drag *Intensity* until you're happy (with *Solid*, pick a colour instead). Tap the 👁 button on the photo to compare with the original, or ▢ to hide the boxes and preview the result.
-4. **Add a missed face** if needed. Tap *Add missed face*, drag the shape over the face (pinch or use the handles to resize, switch between Ellipse and Rectangle), then tap *Add blur*. Undo is in the top-right corner.
-5. **Export.** Check *Before / After*, then tap **Save to gallery** (it goes to `Pictures/samar`) or **Share**.
+1. **Choose photo.** Tap *Choose photo* on Home, or *Batch* for up to 20 at once. A *Preset* picks the starting look. samar finds the faces.
+2. **Check the faces.** A ✓ means a face will be hidden; tap it to switch to ＋ and keep that face visible. Pinch or double-tap to zoom in.
+3. **Pick a look.** Under *Style*, choose an effect and drag *Intensity* (with *Solid*, pick a colour). *Original* shows the photo as it was, and *Marks* hides or shows the boxes.
+4. **Add a missed face.** Long-press the photo to blur that spot, or tap *+ Add*, drag the shape, then tap *Add blur*. Tap a face's box to resize its blur, then *Update blur*.
+5. **Export.** Tap *Export*, drag the bar to compare, then **Save photo** (to `Pictures/samar`) or **Share**.
 
-Tap a face's box to **adjust its blur**: drag the handles to make it bigger or smaller, then tap *Update blur*. Use **Select faces → Manual** to start with nothing blurred and pick faces yourself, and the ▢ **Preview** button on the photo to hide the boxes and see the result.
+Under *Detect*, switch between **Auto** and **Manual**, hide or show all faces, or work through them one by one.
 
-Saved photos appear under *Recent* on Home. Tap one to reopen it with your edits, or use *See all → Edit* to remove items. Removing from Recent never deletes the copy in your gallery.
+Saved photos appear under *Recent* on Home. Tap one to reopen it, or use *See all → Edit* to remove items. Removing from Recent never deletes the copy in your gallery.
 
 <br>
 
@@ -130,8 +130,8 @@ The Haho colours come from `haho-design-system`, which sends changes here as a p
 | `app/src/main/java/app/samar/editor/` | Loading photos, finding faces (ML Kit), the editor's state |
 | `app/src/main/java/app/samar/effects/` | The five effects; Smear runs as an AGSL shader on Android 13+ and on the CPU on older phones |
 | `app/src/main/java/app/samar/export/` | Saving and sharing, metadata removal |
-| `app/src/main/java/app/samar/ui/` | Screens and components (EffectSwatch, FaceToggle, RecentGrid, ThemeSwitch…) |
-| `app/src/main/java/app/samar/ui/components/Glass.kt` | The liquid-glass material |
+| `app/src/main/java/app/samar/ui/` | Screens and components (EffectSwatch, FaceMarks, CompareSlider, IntensitySlider…) |
+| `haho/` | The Haho design system: colours, type and shared parts |
 
 </details>
 
@@ -141,7 +141,7 @@ The Haho colours come from `haho-design-system`, which sends changes here as a p
 
 samar doesn't collect, store or send any data. Photos are read only when you pick them and are processed in memory on your phone. The *Recent* list (small blurred thumbnails and your edits) is stored privately on your phone and is removed when you clear it or uninstall the app.
 
-**Updates.** Once a day, samar asks GitHub's public API for the latest samar release. That request contains nothing about you or your photos; GitHub sees an ordinary request, like opening the releases page. If there's a newer version, a banner appears on Home. The download is checked (it must be samar, newer, and signed with the same key) before Android's installer opens and asks you to confirm. Turn automatic checks off in *Home → ⓘ About samar*. To update now, open *About samar* and tap *Check for updates*.
+**Updates.** Once a day, samar asks GitHub's public API for the latest samar release. That request contains nothing about you or your photos; GitHub sees an ordinary request, like opening the releases page. If there's a newer version, a banner appears on Home. The download is checked (it must be samar, newer, and signed with the same key) before Android's installer opens and asks you to confirm. Turn them off in *Settings → Updates → Check automatically*. To check now, tap *Check now* there.
 
 **ML Kit.** ML Kit includes a usage-logging component. samar removes the route it would upload through, so it has nowhere to send anything.
 
@@ -149,9 +149,9 @@ samar doesn't collect, store or send any data. Photos are read only when you pic
 
 ## Credits
 
-- Fonts: Bricolage Grotesque and Instrument Sans, under the [SIL Open Font License 1.1](app/src/main/res/raw).
+- Fonts: Mona Sans, Inter and JetBrains Mono, under the [SIL Open Font License 1.1](haho/src/main/res/raw).
 - Face detection: [Google ML Kit](https://developers.google.com/ml-kit/vision/face-detection) (bundled model).
-- Every library's licence is listed in the app under *Home → ⓘ About samar → Open-source notices*.
+- Every library's licence is listed in the app under *Settings → Open-source notices*.
 - Photos in this README are from Unsplash, free to use under the [Unsplash License](https://unsplash.com/license): [four friends](https://unsplash.com/photos/four-men-pose-for-a-photo-outside-LNoV6ykJUPo) by setengah limasore and [portrait](https://unsplash.com/photos/man-wearing-turban-smiling-au84UJ1KmNU) by gede adhiputra.
 
 ## Licence
