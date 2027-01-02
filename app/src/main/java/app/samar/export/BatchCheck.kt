@@ -65,12 +65,12 @@ fun batchBanner(count: VisibleCount) = "${questionTitle(count)}. You can hide th
 
 /** [good] of [total] photos were written; the rest were skipped. */
 fun batchFailureText(action: BatchAction, good: Int, total: Int): String {
-    if (good == 0) {
-        val nothing = if (action == BatchAction.Share) "Nothing was shared." else "No photos were saved."
-        return "$nothing One photo could not be exported."
-    }
     val failed = total - good
-    val done = if (action == BatchAction.Share) "$good of $total ready to share." else "Saved $good of $total."
+    val done = when {
+        good == 0 -> if (action == BatchAction.Share) "Nothing was shared." else "No photos were saved."
+        action == BatchAction.Share -> "$good of $total ready to share."
+        else -> "Saved $good of $total."
+    }
     return if (failed == 1) "$done One photo could not be exported."
     else "$done $failed photos could not be exported."
 }

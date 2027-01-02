@@ -141,7 +141,7 @@ class BatchGoesOnTest {
         vm.saveAll()
         assertTrue(p.saved.isEmpty())
         assertEquals(ExportStatus.Failed, vm.exportStatus)
-        assertEquals("No photos were saved. One photo could not be exported.", vm.batchFailure)
+        assertEquals("No photos were saved. 3 photos could not be exported.", vm.batchFailure)
         assertEquals(3 to 3, vm.batchProgress)
         assertFalse(vm.exportedSinceEdit)
     }
@@ -162,7 +162,7 @@ class BatchGoesOnTest {
         val vm = open(p)
         vm.shareAll()
         assertNull(vm.batchShare)
-        assertEquals("Nothing was shared. One photo could not be exported.", vm.batchFailure)
+        assertEquals("Nothing was shared. 2 photos could not be exported.", vm.batchFailure)
         assertEquals(ExportStatus.Failed, vm.exportStatus)
     }
 
