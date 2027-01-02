@@ -50,7 +50,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -62,11 +65,14 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Icon
 import app.samar.data.SelectionMode
 import app.samar.editor.EditorViewModel
 import app.samar.editor.FaceRegion
@@ -103,42 +109,90 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
             .background(c.ground)
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        // Top bar: Back, 2-line count/file, Undo, Original pill (no eye icon)
-        Row(
-            Modifier.fillMaxWidth().height(52.dp).padding(start = 8.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            HahoIconButton(SamarIcons.Back, "Back", onClick = onBack)
-            Column(Modifier.weight(1f)) {
-                val title = when {
-                    vm.isBatch -> "Batch · ${vm.batchUris.size} photos"
-                    vm.loading -> "Finding faces…"
-                    vm.faces.isEmpty() -> "No faces found"
-                    else -> "${vm.blurredCount} hidden"
-                }
-                Text(
-                    title,
-                    style = Haho.type.screenTitle,
-                    color = c.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-                val meta = if (vm.isBatch) {
-                    "${vm.blurredCount} blurred on #${vm.activeBatchIndex + 1}"
-                } else {
-                    val zoomStr = String.format("%.1f×", vm.viewZoom)
-                    listOfNotNull(vm.fileName, zoomStr).joinToString(" · ")
-                }
-                Text(meta, style = Haho.type.mono, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Top bar: Back, 2-line count/file, Undo, Original pill (wraps buttons to row 2 when needed)
+        val title = when {
+            vm.isBatch -> "Batch · ${vm.batchUris.size} photos"
+            vm.loading -> "Finding faces…"
+            vm.faces.isEmpty() -> "No faces found"
+            else -> "${vm.blurredCount} hidden"
+        }
+        val meta = if (vm.isBatch) {
+            "${vm.blurredCount} blurred on #${vm.activeBatchIndex + 1}"
+        } else {
+            val zoomStr = String.format("%.1f×", vm.viewZoom)
+            listOfNotNull(vm.fileName, zoomStr).joinToString(" · ")
+        }
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val titleW = with(density) {
+                measurer.measure(title, Haho.type.screenTitle, maxLines = 1, softWrap = false).size.width.toDp()
             }
-            HahoPillButton(text = "Undo", onClick = vm::undo, plain = true, enabled = vm.canUndo)
-            HahoPillButton(
-                text = "Original",
-                selected = vm.showOriginal,
-                onClick = vm::toggleOriginal,
-            )
+            val undoW = with(density) {
+                measurer.measure("Undo", Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp()
+            } + 26.dp
+            val origW = with(density) {
+                measurer.measure("Original", Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp()
+            } + 30.dp
+            val fitsOneRow = 8.dp + 12.dp + 48.dp + 4.dp + titleW + 8.dp + undoW + 4.dp + origW <= maxWidth
+
+            if (fitsOneRow) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    HahoIconButton(SamarIcons.Back, "Back", onClick = onBack)
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            title,
+                            style = Haho.type.screenTitle,
+                            color = c.ink,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        Text(meta, style = Haho.type.mono, color = c.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    HahoPillButton(text = "Undo", onClick = vm::undo, plain = true, enabled = vm.canUndo)
+                    HahoPillButton(
+                        text = "Original",
+                        selected = vm.showOriginal,
+                        onClick = vm::toggleOriginal,
+                    )
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        HahoIconButton(SamarIcons.Back, "Back", onClick = onBack)
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                title,
+                                style = Haho.type.screenTitle,
+                                color = c.ink,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Text(meta, style = Haho.type.mono, color = c.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HahoPillButton(text = "Undo", onClick = vm::undo, plain = true, enabled = vm.canUndo)
+                        HahoPillButton(
+                            text = "Original",
+                            selected = vm.showOriginal,
+                            onClick = vm::toggleOriginal,
+                        )
+                    }
+                }
+            }
         }
 
         // Batch filmstrip when 2+ photos are loaded
@@ -195,26 +249,64 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
                 .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Sheet header: Style | Detect segment + + Add / Marks
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                HahoSegment(
-                    options = EditorTab.entries,
-                    selected = activeTab,
-                    label = { if (it == EditorTab.Style) "Style" else "Detect (${vm.faces.size})" },
-                    onSelect = { activeTab = it },
-                    fillWidth = false,
-                    modifier = Modifier.weight(1f),
-                )
-                HahoPillButton(text = "+ Add", onClick = vm::startDraft)
-                HahoPillButton(
-                    text = "Marks",
-                    selected = !vm.hideOverlays,
-                    onClick = vm::togglePreview,
-                )
+            // Sheet header: Style | Detect segment + + Add / Marks (wraps cleanly when squeezed)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val detectLabel = "Detect (${vm.faces.size})"
+                val segNeeded = with(density) {
+                    measurer.measure("Style", Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp() +
+                        measurer.measure(detectLabel, Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp()
+                } + 60.dp
+                val addW = with(density) {
+                    measurer.measure("+ Add", Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp()
+                } + 28.dp
+                val marksW = with(density) {
+                    measurer.measure("Marks", Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp()
+                } + 30.dp
+                val fitsOneRow = segNeeded + 8.dp + addW + 8.dp + marksW <= maxWidth
+
+                if (fitsOneRow) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        HahoSegment(
+                            options = EditorTab.entries,
+                            selected = activeTab,
+                            label = { if (it == EditorTab.Style) "Style" else detectLabel },
+                            onSelect = { activeTab = it },
+                            fillWidth = false,
+                            modifier = Modifier.weight(1f),
+                        )
+                        HahoPillButton(text = "+ Add", onClick = vm::startDraft)
+                        HahoPillButton(
+                            text = "Marks",
+                            selected = !vm.hideOverlays,
+                            onClick = vm::togglePreview,
+                        )
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HahoSegment(
+                            options = EditorTab.entries,
+                            selected = activeTab,
+                            label = { if (it == EditorTab.Style) "Style" else detectLabel },
+                            onSelect = { activeTab = it },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        ) {
+                            HahoPillButton(text = "+ Add", onClick = vm::startDraft)
+                            HahoPillButton(
+                                text = "Marks",
+                                selected = !vm.hideOverlays,
+                                onClick = vm::togglePreview,
+                            )
+                        }
+                    }
+                }
             }
 
             when (activeTab) {
@@ -248,9 +340,11 @@ private fun BatchFilmstrip(vm: EditorViewModel) {
             val current = idx == vm.activeBatchIndex
             val thumb = vm.batchThumbs[uri]
             val blurred = vm.batchBlurredCounts[uri]
+            val hasVisibleFaces = blurred == 0
+            val stateDesc = if (hasVisibleFaces) "visible faces" else "faces hidden"
             Box(
                 Modifier
-                    .size(width = 56.dp, height = 46.dp)
+                    .size(width = 56.dp, height = 48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(c.surfaceSunk, RoundedCornerShape(12.dp))
                     .border(
@@ -258,37 +352,80 @@ private fun BatchFilmstrip(vm: EditorViewModel) {
                         color = if (current) (if (c.isDark) c.lime else c.ink) else c.line,
                         shape = RoundedCornerShape(12.dp),
                     )
-                    .clickable(role = Role.Button) { vm.selectBatchIndex(idx) },
+                    .clickable(role = Role.Button) { vm.selectBatchIndex(idx) }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "Photo ${idx + 1}, $stateDesc"
+                        selected = current
+                    },
             ) {
                 if (thumb != null) {
                     Image(
                         thumb.asImageBitmap(),
-                        contentDescription = "Photo ${idx + 1}",
+                        contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                Box(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp)
-                        .size(9.dp)
-                        .background(
-                            if (blurred == null || blurred > 0) c.lime else c.butter,
-                            CircleShape,
+                if (hasVisibleFaces) {
+                    // Triangle + "!" badge for visible faces (distinct shape from hidden check square).
+                    Canvas(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(3.dp)
+                            .size(16.dp),
+                    ) {
+                        val w = size.width
+                        val h = size.height
+                        val tri = Path().apply {
+                            moveTo(w / 2f, 1.dp.toPx())
+                            lineTo(w - 1.dp.toPx(), h - 1.dp.toPx())
+                            lineTo(1.dp.toPx(), h - 1.dp.toPx())
+                            close()
+                        }
+                        drawPath(tri, c.butter)
+                        drawPath(tri, c.night, style = Stroke(1.2.dp.toPx()))
+                        drawLine(
+                            color = c.onButter,
+                            start = Offset(w / 2f, h * 0.36f),
+                            end = Offset(w / 2f, h * 0.66f),
+                            strokeWidth = 1.6.dp.toPx(),
+                            cap = StrokeCap.Round,
                         )
-                        .border(1.dp, c.night, CircleShape),
-                )
+                        drawRect(
+                            color = c.onButter,
+                            topLeft = Offset(w / 2f - 0.9.dp.toPx(), h * 0.76f),
+                            size = Size(1.8.dp.toPx(), 1.8.dp.toPx()),
+                        )
+                    }
+                } else {
+                    // Rounded square + check badge for hidden faces.
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(3.dp)
+                            .size(16.dp)
+                            .background(c.lime, RoundedCornerShape(4.dp))
+                            .border(1.2.dp, c.night, RoundedCornerShape(4.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = SamarIcons.Check,
+                            contentDescription = null,
+                            tint = c.night,
+                            modifier = Modifier.size(11.dp),
+                        )
+                    }
+                }
             }
         }
         Box(
             Modifier
-                .height(46.dp)
+                .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(c.surface, RoundedCornerShape(12.dp))
                 .border(1.dp, c.lineControl, RoundedCornerShape(12.dp))
                 .clickable(role = Role.Button, onClick = vm::applyStyleToAllBatch)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text("Apply to all", style = Haho.type.caption, color = c.ink, maxLines = 1)
@@ -362,25 +499,56 @@ private fun SolidPaletteRow(selected: Int, onSelect: (Int) -> Unit) {
 private fun DetectPanel(vm: EditorViewModel) {
     val c = Haho.colors
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            HahoSegment(
-                options = SelectionMode.entries,
-                selected = vm.selectionMode,
-                label = { it.name },
-                onSelect = vm::changeSelectionMode,
-                fillWidth = false,
-                modifier = Modifier.weight(1f),
-            )
-            val allHidden = vm.faces.isNotEmpty() && vm.faces.all { it.blurred }
-            HahoPillButton(
-                text = if (allHidden) "Show all" else "Hide all",
-                onClick = { vm.setAllFacesBlurred(!allHidden) },
-                enabled = vm.faces.isNotEmpty(),
-            )
+        val allHidden = vm.faces.isNotEmpty() && vm.faces.all { it.blurred }
+        val actionLabel = if (allHidden) "Show all" else "Hide all"
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val segW = with(density) {
+                measurer.measure("Auto", Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp() +
+                    measurer.measure("Manual", Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp()
+            } + 60.dp
+            val btnW = with(density) {
+                measurer.measure(actionLabel, Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp()
+            } + 30.dp
+            if (segW + 8.dp + btnW <= maxWidth) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    HahoSegment(
+                        options = SelectionMode.entries,
+                        selected = vm.selectionMode,
+                        label = { it.name },
+                        onSelect = vm::changeSelectionMode,
+                        fillWidth = false,
+                        modifier = Modifier.weight(1f),
+                    )
+                    HahoPillButton(
+                        text = actionLabel,
+                        onClick = { vm.setAllFacesBlurred(!allHidden) },
+                        enabled = vm.faces.isNotEmpty(),
+                    )
+                }
+            } else {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HahoSegment(
+                        options = SelectionMode.entries,
+                        selected = vm.selectionMode,
+                        label = { it.name },
+                        onSelect = vm::changeSelectionMode,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        HahoPillButton(
+                            text = actionLabel,
+                            onClick = { vm.setAllFacesBlurred(!allHidden) },
+                            enabled = vm.faces.isNotEmpty(),
+                        )
+                    }
+                }
+            }
         }
         if (vm.faces.isEmpty()) {
             Text(

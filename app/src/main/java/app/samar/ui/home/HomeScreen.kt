@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,11 +42,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.samar.data.SamarPreset
@@ -52,6 +56,7 @@ import app.samar.data.SamarPresets
 import id.hahostudio.compose.HahoButton
 import id.hahostudio.compose.HahoButtonKind
 import id.hahostudio.compose.HahoIconButton
+import app.samar.ui.components.PairOrStackContent
 import app.samar.ui.components.RecentThumb
 import app.samar.ui.components.SamarBrandBadge
 import app.samar.ui.components.UpdateBanner
@@ -93,7 +98,7 @@ fun HomeScreen(
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         Row(
-            Modifier.fillMaxWidth().height(54.dp).padding(start = 16.dp, end = 12.dp),
+            Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SamarBrandBadge()
@@ -161,12 +166,12 @@ fun HomeScreen(
                         }
                         Row(
                             Modifier
-                                .height(40.dp)
+                                .heightIn(min = 40.dp)
                                 .clip(Haho.shapes.pill)
                                 .background(bg, Haho.shapes.pill)
                                 .border(if (on) 2.dp else 1.dp, borderCol, Haho.shapes.pill)
                                 .selectable(on, role = Role.RadioButton) { onSelectPreset(preset) }
-                                .padding(horizontal = 14.dp),
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
                         ) {
@@ -252,28 +257,57 @@ fun HomeScreen(
             Spacer(Modifier.height(4.dp))
         }
 
-        // Docked thumb-zone CTAs
+        // Docked thumb-zone CTAs (stack Choose photo above Batch when either would wrap)
         HorizontalDivider(color = c.line)
-        Row(
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
                 .background(c.ground)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            HahoButton(
-                text = "Choose photo",
-                onClick = onChoosePhoto,
-                icon = SamarIcons.Plus,
-                modifier = Modifier.weight(1.55f),
-            )
-            HahoButton(
-                text = "Batch",
-                onClick = onChooseBatch,
-                kind = HahoButtonKind.Quiet,
-                modifier = Modifier.weight(1f),
-            )
+            val chooseW = with(density) {
+                measurer.measure("Choose photo", Haho.type.button, maxLines = 1, softWrap = false).size.width.toDp()
+            } + 68.dp // 20dp icon + 8dp gap + 36dp padding + border buffer
+            val batchW = with(density) {
+                measurer.measure("Batch", Haho.type.button, maxLines = 1, softWrap = false).size.width.toDp()
+            } + 40.dp
+            val gap = 8.dp
+            val avail = (maxWidth - gap).coerceAtLeast(0.dp)
+            val fitsRow = chooseW <= avail * (1.55f / 2.55f) && batchW <= avail * (1f / 2.55f)
+            if (fitsRow) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    HahoButton(
+                        text = "Choose photo",
+                        onClick = onChoosePhoto,
+                        icon = SamarIcons.Plus,
+                        modifier = Modifier.weight(1.55f),
+                    )
+                    HahoButton(
+                        text = "Batch",
+                        onClick = onChooseBatch,
+                        kind = HahoButtonKind.Quiet,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HahoButton(
+                        text = "Choose photo",
+                        onClick = onChoosePhoto,
+                        icon = SamarIcons.Plus,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    HahoButton(
+                        text = "Batch",
+                        onClick = onChooseBatch,
+                        kind = HahoButtonKind.Quiet,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
     }
 }
@@ -296,23 +330,37 @@ private fun StudioSpotlightCard() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                Box(Modifier.size(8.dp).background(c.lime, CircleShape))
-                Text("Offline model ready", style = Haho.type.mono, color = c.nightMuted)
-            }
-            Box(
-                Modifier
-                    .background(Color.White.copy(alpha = 0.12f), Haho.shapes.pill)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text("Share to blur", style = Haho.type.caption, color = c.offWhite)
-            }
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val offlineW = 8.dp + 7.dp + with(density) {
+            measurer.measure("Offline model ready", Haho.type.mono, maxLines = 1, softWrap = false).size.width.toDp()
         }
+        val shareW = 20.dp + with(density) {
+            measurer.measure("Share to blur", Haho.type.caption, maxLines = 1, softWrap = false).size.width.toDp()
+        }
+        PairOrStackContent(
+            startWidth = offlineW,
+            endWidth = shareW,
+            modifier = Modifier.fillMaxWidth(),
+            startContent = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Box(Modifier.size(8.dp).background(c.lime, CircleShape))
+                    Text("Offline model ready", style = Haho.type.mono, color = c.nightMuted)
+                }
+            },
+            endContent = {
+                Box(
+                    Modifier
+                        .background(Color.White.copy(alpha = 0.12f), Haho.shapes.pill)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text("Share to blur", style = Haho.type.caption, color = c.offWhite)
+                }
+            },
+        )
 
         // 4-block geometric cut-paper artwork (zero eyes, generous internal padding)
         Box(

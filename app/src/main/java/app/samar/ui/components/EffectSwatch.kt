@@ -6,13 +6,18 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,8 +37,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.samar.editor.FaceRegion
 import app.samar.effects.Effect
@@ -65,53 +72,87 @@ fun EffectRow(
 
     val c = Haho.colors
     val tileShape = RoundedCornerShape(14.dp)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val boldCaption = Haho.type.caption.copy(fontWeight = FontWeight.SemiBold)
 
-    androidx.compose.foundation.layout.Row(
-        modifier = modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Effect.entries.forEach { effect ->
-            val on = effect == selected
-            val ringColor = if (c.isDark) c.lime else c.ink
-            Column(
+    @Composable
+    fun EffectTile(effect: Effect, itemModifier: Modifier) {
+        val on = effect == selected
+        val ringColor = if (c.isDark) c.lime else c.ink
+        Column(
+            itemModifier
+                .selectable(selected = on, role = Role.RadioButton) { onSelect(effect) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Box(
                 Modifier
-                    .weight(1f)
-                    .selectable(selected = on, role = Role.RadioButton) { onSelect(effect) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                    .size(52.dp)
+                    .then(
+                        if (on) Modifier
+                            .border(2.5.dp, ringColor, RoundedCornerShape(16.dp))
+                            .padding(3.dp)
+                        else Modifier,
+                    )
+                    .clip(tileShape)
+                    .background(c.surfaceSunk, tileShape)
+                    .border(if (on) 0.dp else 1.dp, if (on) Color.Transparent else c.line, tileShape),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    Modifier
-                        .size(52.dp)
-                        .then(
-                            if (on) Modifier
-                                .border(2.5.dp, ringColor, RoundedCornerShape(16.dp))
-                                .padding(3.dp)
-                            else Modifier,
-                        )
-                        .clip(tileShape)
-                        .background(c.surfaceSunk, tileShape)
-                        .border(if (on) 0.dp else 1.dp, if (on) Color.Transparent else c.line, tileShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val bmp = crops[effect]
-                    when {
-                        effect == Effect.Solid -> SolidTileArt()
-                        bmp != null -> Image(
-                            bmp,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        else -> FallbackTileArt(effect)
-                    }
+                val bmp = crops[effect]
+                when {
+                    effect == Effect.Solid -> SolidTileArt()
+                    bmp != null -> Image(
+                        bmp,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    else -> FallbackTileArt(effect)
                 }
-                Text(
-                    effect.label,
-                    style = Haho.type.caption.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                    color = if (on) c.ink else c.inkMuted,
-                    maxLines = 1,
-                )
+            }
+            Text(
+                effect.label,
+                style = Haho.type.caption.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                color = if (on) c.ink else c.inkMuted,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val gap = 6.dp
+        val neededWidths = Effect.entries.map { effect ->
+            val labelW = with(density) {
+                measurer.measure(effect.label, boldCaption, maxLines = 1, softWrap = false).size.width.toDp()
+            }
+            maxOf(56.dp, labelW + 8.dp)
+        }
+        val slotW = (maxWidth - gap * (Effect.entries.size - 1)) / Effect.entries.size
+        val fitsRow = neededWidths.all { it <= slotW }
+
+        if (fitsRow) {
+            Row(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                Effect.entries.forEach { effect ->
+                    EffectTile(effect, Modifier.weight(1f))
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Effect.entries.forEachIndexed { idx, effect ->
+                    EffectTile(effect, Modifier.width(neededWidths[idx]))
+                }
             }
         }
     }

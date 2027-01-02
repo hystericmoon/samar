@@ -40,7 +40,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -54,6 +53,7 @@ import app.samar.export.batchBanner
 import app.samar.export.questionBody
 import app.samar.export.questionTitle
 import app.samar.ui.components.CompareSlider
+import app.samar.ui.components.PairOrStackText
 import app.samar.ui.icons.SamarIcons
 import id.hahostudio.compose.Haho
 import id.hahostudio.compose.HahoButton
@@ -270,16 +270,33 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                 .background(c.ground)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
-            // The longer batch labels do not fit side by side with large text.
-            if (vm.isBatch && LocalDensity.current.fontScale > 1.15f) {
-                Column(dock, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    saveButton(Modifier.fillMaxWidth())
-                    shareButton(Modifier.fillMaxWidth())
-                }
-            } else {
-                Row(dock, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    shareButton(Modifier.weight(if (vm.isBatch) 1f else 0.75f))
-                    saveButton(Modifier.weight(if (vm.isBatch) 1f else 1.25f))
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val buttonStyle = Haho.type.button
+            BoxWithConstraints(dock) {
+                val shareW = with(density) {
+                    measurer.measure(shareLabel, buttonStyle, maxLines = 1, softWrap = false).size.width.toDp()
+                } + 40.dp
+                val saveW = with(density) {
+                    measurer.measure(saveLabel, buttonStyle, maxLines = 1, softWrap = false).size.width.toDp()
+                } + 68.dp // icon + gap + horizontal padding
+                val gap = 8.dp
+                val available = (maxWidth - gap).coerceAtLeast(0.dp)
+                val shareWeight = if (vm.isBatch) 1f else 0.75f
+                val saveWeight = if (vm.isBatch) 1f else 1.25f
+                val sumWeight = shareWeight + saveWeight
+                val fitsRow = shareW <= available * (shareWeight / sumWeight) &&
+                    saveW <= available * (saveWeight / sumWeight)
+                if (fitsRow) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        shareButton(Modifier.weight(shareWeight))
+                        saveButton(Modifier.weight(saveWeight))
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        saveButton(Modifier.fillMaxWidth())
+                        shareButton(Modifier.fillMaxWidth())
+                    }
                 }
             }
         }
@@ -292,7 +309,7 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
                     .padding(
                         start = 16.dp,
                         end = 16.dp,
-                        bottom = if (vm.isBatch && LocalDensity.current.fontScale > 1.15f) 138.dp else 78.dp,
+                        bottom = 78.dp,
                     ),
             ) {
                 HahoToast(
@@ -327,38 +344,5 @@ fun ExportScreen(vm: EditorViewModel, onDone: () -> Unit) {
             onDismiss = { confirmLeave = false },
             onConfirm = { confirmLeave = false; onDone() },
         )
-    }
-}
-
-/** Shows two short labels side by side when both fit on one line, otherwise stacks them. */
-@Composable
-private fun PairOrStackText(
-    start: String,
-    end: String,
-    style: TextStyle,
-    color: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
-) {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier) {
-        val startW = with(density) {
-            measurer.measure(start, style, maxLines = 1, softWrap = false).size.width.toDp()
-        }
-        val endW = with(density) {
-            measurer.measure(end, style, maxLines = 1, softWrap = false).size.width.toDp()
-        }
-        val gap = 12.dp
-        if (startW + gap + endW <= maxWidth) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(start, style = style, color = color, maxLines = 1, softWrap = false)
-                Text(end, style = style, color = color, maxLines = 1, softWrap = false)
-            }
-        } else {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(start, style = style, color = color)
-                Text(end, style = style, color = color)
-            }
-        }
     }
 }

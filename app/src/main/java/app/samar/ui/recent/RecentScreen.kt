@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -54,6 +54,7 @@ import id.hahostudio.compose.HahoButtonKind
 import id.hahostudio.compose.HahoDialog
 import id.hahostudio.compose.HahoIconButton
 import id.hahostudio.compose.HahoPillButton
+import app.samar.ui.components.PairOrStackText
 import app.samar.ui.components.RecentThumb
 import app.samar.ui.home.RecentPhoto
 import app.samar.ui.icons.SamarIcons
@@ -89,7 +90,7 @@ fun RecentScreen(
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         Row(
-            Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -201,19 +202,16 @@ fun RecentScreen(
                                 }
                             }
                         }
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(photo.effectName, style = Haho.type.uiStrong, color = c.ink, maxLines = 1)
-                            Text(
-                                photo.savedLabel.removePrefix("saved "),
-                                style = Haho.type.mono,
-                                color = c.inkMuted,
-                                maxLines = 1,
-                            )
-                        }
+                        PairOrStackText(
+                            start = photo.effectName,
+                            end = photo.savedLabel.removePrefix("saved "),
+                            style = Haho.type.uiStrong,
+                            color = c.ink,
+                            endStyle = Haho.type.mono,
+                            endColor = c.inkMuted,
+                            gap = 8.dp,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp),
+                        )
                     }
                 }
             }

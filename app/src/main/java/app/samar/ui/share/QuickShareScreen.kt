@@ -37,16 +37,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.samar.editor.EditorViewModel
 import app.samar.editor.ExportStatus
 import app.samar.effects.Effect
 import app.samar.ui.components.FaceBrackets
+import app.samar.ui.components.PairOrStackText
 import id.hahostudio.compose.HahoButton
 import id.hahostudio.compose.HahoPillButton
 import app.samar.ui.components.SamarBrandBadge
@@ -110,38 +113,89 @@ fun QuickShareScreen(
                     .background(c.lineControl.copy(alpha = 0.55f), Haho.shapes.pill),
             )
 
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                SamarBrandBadge(showWordmark = false, badgeSize = 36.dp)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        when {
-                            vm.loading -> "Finding faces…"
-                            vm.failed -> "Couldn't check this photo"
-                            vm.faces.isEmpty() -> "No faces found"
-                            else -> "${vm.blurredCount} hidden · Ready"
-                        },
-                        style = Haho.type.screenTitle,
-                        color = c.ink,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                    val note = when {
-                        vm.loading -> "Stays on this phone"
-                        vm.failed -> "Close this and share it again."
-                        vm.faces.isEmpty() -> "Tap Edit to hide something yourself."
-                        else -> "Auto-blurred offline"
+            val titleText = when {
+                vm.loading -> "Finding faces…"
+                vm.failed -> "Couldn't check this photo"
+                vm.faces.isEmpty() -> "No faces found"
+                else -> "${vm.blurredCount} hidden · Ready"
+            }
+            val noteText = when {
+                vm.loading -> "Stays on this phone"
+                vm.failed -> "Close this and share it again."
+                vm.faces.isEmpty() -> "Tap Edit to hide something yourself."
+                else -> "Auto-blurred offline"
+            }
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val actionsW = if (base != null) {
+                    with(density) {
+                        measurer.measure("Original", Haho.type.buttonSmall, maxLines = 1, softWrap = false).size.width.toDp()
+                    } + 32.dp
+                } else {
+                    0.dp
+                } + with(density) {
+                    measurer.measure("Edit", Haho.type.uiStrong, maxLines = 1, softWrap = false).size.width.toDp()
+                } + 20.dp
+                val noteW = with(density) {
+                    measurer.measure(noteText, Haho.type.caption, maxLines = 1, softWrap = false).size.width.toDp()
+                }
+                val fitsOneRow = 36.dp + 10.dp + noteW + 8.dp + actionsW <= maxWidth
+                if (fitsOneRow) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        SamarBrandBadge(showWordmark = false, badgeSize = 36.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                titleText,
+                                style = Haho.type.screenTitle,
+                                color = c.ink,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                            Text(noteText, style = Haho.type.caption, color = c.inkMuted)
+                        }
+                        if (base != null) {
+                            HahoPillButton(text = "Original", selected = vm.showOriginal, onClick = vm::toggleOriginal)
+                        }
+                        Text(
+                            "Edit",
+                            style = Haho.type.uiStrong.copy(textDecoration = TextDecoration.Underline),
+                            color = c.ink,
+                            modifier = Modifier.clickable(role = Role.Button, onClick = onEditFull).padding(8.dp),
+                        )
                     }
-                    Text(note, style = Haho.type.caption, color = c.inkMuted)
+                } else {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            SamarBrandBadge(showWordmark = false, badgeSize = 36.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    titleText,
+                                    style = Haho.type.screenTitle,
+                                    color = c.ink,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                                Text(noteText, style = Haho.type.caption, color = c.inkMuted)
+                            }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (base != null) {
+                                HahoPillButton(text = "Original", selected = vm.showOriginal, onClick = vm::toggleOriginal)
+                            }
+                            Text(
+                                "Edit",
+                                style = Haho.type.uiStrong.copy(textDecoration = TextDecoration.Underline),
+                                color = c.ink,
+                                modifier = Modifier.clickable(role = Role.Button, onClick = onEditFull).padding(8.dp),
+                            )
+                        }
+                    }
                 }
-                if (base != null) {
-                    HahoPillButton(text = "Original", selected = vm.showOriginal, onClick = vm::toggleOriginal)
-                }
-                Text(
-                    "Edit",
-                    style = Haho.type.uiStrong.copy(textDecoration = TextDecoration.Underline),
-                    color = c.ink,
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onEditFull).padding(8.dp),
-                )
             }
 
             // Takes the height the rest of the sheet leaves, so a tall photo still fits whole.
@@ -161,10 +215,13 @@ fun QuickShareScreen(
                 }
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("GPS & EXIF stripped", style = Haho.type.mono, color = c.inkMuted, modifier = Modifier.weight(1f))
-                Text("No gallery copy", style = Haho.type.mono, color = c.inkMuted)
-            }
+            PairOrStackText(
+                start = "GPS & EXIF stripped",
+                end = "No gallery copy",
+                style = Haho.type.mono,
+                color = c.inkMuted,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             HahoButton(
                 text = when {
